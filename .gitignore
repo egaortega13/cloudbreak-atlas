@@ -24,3 +24,6 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 logs/
+web/test-results/
+web/playwright-report/
+dbt/.user.yml
