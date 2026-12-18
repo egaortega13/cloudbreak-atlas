@@ -46,3 +46,16 @@ GaugesSchema = pa.DataFrameSchema(
     },
     strict=True,
 )
+
+
+WarningsSchema = pa.DataFrameSchema(
+    {
+        "warning_id": pa.Column(str, unique=True),
+        "event": pa.Column(str),
+        "severity": pa.Column(str),
+        "sent_at": pa.Column(UTC),
+        "expires_at": pa.Column(UTC),
+        "geometry_wkt": pa.Column(str, pa.Check.str_startswith("MULTIPOLYGON")),
+    },
+    strict=True,
+)
