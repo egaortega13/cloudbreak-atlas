@@ -21,6 +21,12 @@ sources:
     latency: feed empty on 2026-12-19
     licence: CC BY-NC 4.0, attribution
     status: blocked
+  petabencana_floods:
+    url: https://data.petabencana.id/floods
+    access: open API; /floods/archive for history
+    latency: live feed inactive since 2024; archive has Jan 2020 (518 areas)
+    licence: CC BY-NC 4.0, attribution
+    status: fallback
   bpbd_waterlevel:
     url: https://bpbd.jakarta.go.id/waterlevel
     access: HTML scrape
@@ -44,13 +50,13 @@ sources:
     access: FTP after free registration
     latency: ~4 h
     licence: free, attribution
-    status: unverified
+    status: blocked
   gfm:
     url: https://api.gfm.eodc.eu/v2
     access: REST API, account
     latency: ~5-8 h after S1 acquisition
     licence: Copernicus free and open
-    status: unverified
+    status: blocked
   s1_rtc:
     url: https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc
     access: STAC + COG windowed reads
@@ -74,25 +80,25 @@ sources:
     access: tile download
     latency: static
     licence: CC BY-NC-SA 4.0
-    status: unverified
+    status: verified
   jrc_gsw:
     url: https://global-surface-water.appspot.com/download
     access: COG tiles
     latency: static
     licence: CC BY 4.0
-    status: unverified
+    status: verified
   worldcover:
     url: https://esa-worldcover.org/en/data-access
     access: COG tiles
     latency: static
     licence: CC BY 4.0
-    status: unverified
+    status: verified
   worldpop:
     url: https://hub.worldpop.org/geodata/listing?id=29
     access: download
     latency: yearly
     licence: CC BY 4.0
-    status: unverified
+    status: verified
   protomaps_basemap:
     url: https://build.protomaps.com
     access: PMTiles extract

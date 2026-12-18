@@ -75,3 +75,40 @@ def test_s1_rtc_window_read_fits_memory() -> None:
     stats = probes.read_s1_window(items[0]["vv_href"], aoi, overview=0)
     assert stats["pixels"] > 1_000_000
     assert stats["peak_rss_gb"] < 2.0
+
+
+STATIC_TILES = [
+    # ESA WorldCover 2021 v200 (3x3 deg tiles named by SW corner; AOI spans both)
+    "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S09E105_Map.tif",
+    "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S06E105_Map.tif",
+    # JRC Global Surface Water occurrence v1.4 (10x10 deg tile)
+    "https://storage.googleapis.com/global-surface-water/downloads2021/occurrence/occurrence_100E_0Nv1_4_2021.tif",
+    # FABDEM v1.2 (10x10 deg zip)
+    "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/S10E100-N00E110_FABDEM_V1-2.zip",
+    # WorldPop 2025 constrained 100 m, Indonesia
+    "https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/IDN/v1/100m/constrained/idn_pop_2025_CN_100m_R2025A_v1.tif",
+]
+
+
+@pytest.mark.parametrize("url", STATIC_TILES)
+def test_static_layer_downloadable(url: str) -> None:
+    import httpx
+
+    r = httpx.head(url, timeout=30, follow_redirects=True)
+    assert r.status_code == 200
+    assert int(r.headers["content-length"]) > 1_000_000
+
+
+def test_petabencana_floods_fields() -> None:
+    fc = probes.fetch_petabencana_floods("ID-JK")
+    assert fc["type"] == "FeatureCollection"
+    for f in fc["features"]:
+        assert {"area_id", "state", "last_updated"} <= f["properties"].keys()
+
+
+def test_petabencana_floods_archive_has_2020_event() -> None:
+    rows = probes.fetch_petabencana_floods_archive(
+        "ID-JK", "2020-01-01T00:00:00+07:00", "2020-01-04T00:00:00+07:00"
+    )
+    assert len(rows) >= 100
+    assert {"area_id", "max_state", "last_updated"} <= rows[0].keys()

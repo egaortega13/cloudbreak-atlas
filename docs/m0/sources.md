@@ -76,3 +76,24 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
   - **Result: 1,432 / 1,505 (95.1 %) unique matches, 0 duplicates.** The Kemendagri list has 1,502 adm4 codes in scope.
   - **BMKG check:** 5 / 5 random matched codes returned a forecast for the same kab/kec/desa (e.g. `31.71.07.1003` Karet Tengsin, `32.01.14.2011` Karehkel).
   - **Unmatched (73):** spelling variants (`Tanjung Priuk`/`Priok`, `Papango`/`Papanggo`, `Gunung Bunder 1`/`Satu`) and non-administrative polygons (`Danau Sunter Dll`). M1 adds fuzzy matching plus a small reviewed override CSV.
+
+## PetaBencana.id flooded areas (`floods`) — ⚠ live feed inactive, ✅ 2020 archive (added to the PRD on 2026-12-19)
+- **Live:** `GET /floods?admin=ID-JK&minimum_state=1&geoformat=geojson` returns RT polygons with `state` (1–4, BPBD-entered) and `last_updated`, plus admin attributes. On 2026-12-19 it held **1 area, last updated 2024-09-27**, so the live feed is effectively inactive. `minimum_state=0` returns an error body.
+- **Archive:** `GET /floods/archive?admin=ID-JK&start=…&end=…` returns `[{area_id, last_updated, max_state}]`.
+  - **1–4 Jan 2020: 518 areas** (max_state 1–4), which is ground truth for the 2020 validation event.
+  - Mar 2025 and Jan 2026 return only 5 entries last updated in 2022, so **there is no BPBD area data for the 2025/2026 events**. Those events are validated with crowd reports (`reports/archive`) and BPBD/news RT lists.
+- **Licence:** as PetaBencana (CC BY-NC 4.0, attribution).
+- **Fixtures:** `petabencana/floods.json`, `petabencana/floods_archive_2020-01.json`.
+
+## Static layers — ✅ downloadable (HEAD checks in `tests/live`)
+| Layer | URL pattern (AOI tiles) | Size | Licence |
+|---|---|---|---|
+| ESA WorldCover 2021 v200 (10 m) | `esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{S06E105,S09E105}_Map.tif` | 36 + 36 MB | CC BY 4.0 |
+| JRC Global Surface Water occurrence v1.4 (30 m) | `storage.googleapis.com/global-surface-water/downloads2021/occurrence/occurrence_100E_0Nv1_4_2021.tif` | 52 MB | CC BY 4.0 (Pekel et al. 2016) |
+| FABDEM v1.2 (30 m bare-earth) | `data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/S10E100-N00E110_FABDEM_V1-2.zip` | 679 MB zip (10°×10°; keep only the AOI tiles) | CC BY-NC-SA 4.0 |
+| WorldPop 2025 constrained (100 m) | `data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/IDN/v1/100m/constrained/idn_pop_2025_CN_100m_R2025A_v1.tif` | 169 MB (whole Indonesia; clip to the AOI) | CC BY 4.0 |
+
+## Credential-gated — ⛔ blocked (deferred to M1 by the user on 2026-12-19)
+- **JAXA GSMaP NRT** (hourly rain): needs the free FTP registration. Not tested. Fallback candidate if registration stalls: NASA GPM IMERG Early (needs a free Earthdata login).
+- **Copernicus GFM** (satellite flood extent): needs a free portal account. Not tested.
+- **Cloudflare R2** (storage; DuckDB `r2://` write): needs an account and keys. Not tested.

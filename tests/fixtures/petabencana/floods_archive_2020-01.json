@@ -1,0 +1,27 @@
+[
+ {
+  "area_id": "7",
+  "last_updated": "2020-01-02T14:21:05.817Z",
+  "max_state": 2
+ },
+ {
+  "area_id": "12",
+  "last_updated": "2020-01-02T14:16:57.571Z",
+  "max_state": 2
+ },
+ {
+  "area_id": "24",
+  "last_updated": "2020-01-01T15:35:27.480Z",
+  "max_state": 2
+ },
+ {
+  "area_id": "26",
+  "last_updated": "2020-01-01T15:35:34.711Z",
+  "max_state": 2
+ },
+ {
+  "area_id": "32",
+  "last_updated": "2020-01-01T15:36:22.626Z",
+  "max_state": 2
+ }
+]

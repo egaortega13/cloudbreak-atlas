@@ -39,6 +39,17 @@ def fetch_petabencana_gauges(admin: str = "ID-JK") -> dict[str, Any]:
     return _pb_result("floodgauges", admin=admin)
 
 
+def fetch_petabencana_floods(admin: str = "ID-JK", minimum_state: int = 1) -> dict[str, Any]:
+    """Flooded areas (RW polygons) with their BPBD-entered flood state; Jakarta only."""
+    return _pb_result("floods", admin=admin, minimum_state=minimum_state)
+
+
+def fetch_petabencana_floods_archive(admin: str, start: str, end: str) -> list[dict[str, Any]]:
+    """Max flood state per area over a past window (ISO 8601 with offset)."""
+    body = _get(f"{PB}/floods/archive", admin=admin, start=start, end=end).json()
+    return body["result"]  # type: ignore[no-any-return]
+
+
 def fetch_bmkg_forecast(adm4: str) -> dict[str, Any]:
     return _get(f"{BMKG}/publik/cuaca/{adm4}").json()  # type: ignore[no-any-return]
 
