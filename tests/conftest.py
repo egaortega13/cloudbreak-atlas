@@ -18,8 +18,7 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     return load_settings(RUN_TS)
 
 
-@pytest.fixture
-def kelurahan_gdf() -> gpd.GeoDataFrame:
+def make_kelurahan_gdf() -> gpd.GeoDataFrame:
     """Three 0.01-degree squares inside the AOI, in different 0.1-degree rain cells."""
     rows = [
         ("31.71.01.1001", "Gambir", "Gambir", "Kota Adm. Jakarta Pusat", 106.815, -6.175),
@@ -40,3 +39,13 @@ def kelurahan_gdf() -> gpd.GeoDataFrame:
         geometry=[box(r[4] - 0.005, r[5] - 0.005, r[4] + 0.005, r[5] + 0.005) for r in rows],
         crs="EPSG:4326",
     )
+
+
+@pytest.fixture
+def kelurahan_gdf() -> gpd.GeoDataFrame:
+    return make_kelurahan_gdf()
+
+
+@pytest.fixture(scope="module")
+def kelurahan_module() -> gpd.GeoDataFrame:
+    return make_kelurahan_gdf()

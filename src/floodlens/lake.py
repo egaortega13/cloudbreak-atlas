@@ -13,6 +13,7 @@ from floodlens.settings import Settings
 
 def connect(settings: Settings) -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
+    con.execute("SET TimeZone = 'UTC'")
     con.install_extension("spatial")
     con.load_extension("spatial")
     con.install_extension("httpfs")
@@ -69,3 +70,22 @@ def write_run(
     )
     path = f"{settings.lake_root}/bronze/_runs/source={source}/{_partition(settings)}/part.parquet"
     _copy(con, record, path)
+
+
+def write_quarantine(
+    con: duckdb.DuckDBPyConnection, settings: Settings, source: str, error: str, raw: str | None
+) -> str:
+    """Keep what a failed ingest saw, for inspection; it is never published."""
+    path = f"{settings.lake_root}/quarantine/{source}/{_partition(settings)}/part.parquet"
+    return _copy(con, pd.DataFrame({"error": [error], "raw": [raw]}), path)
+
+
+def read_bronze(
+    con: duckdb.DuckDBPyConnection, settings: Settings, table: str
+) -> pd.DataFrame | None:
+    """All partitions of a bronze table (with hive column run_ts), or None if absent."""
+    glob = f"{settings.lake_root}/bronze/{table}/**/*.parquet"
+    if con.execute(f"select count(*) from glob('{glob}')").fetchone() == (0,):
+        return None
+    sql = f"select * from read_parquet('{glob}', hive_partitioning = true, union_by_name = true)"
+    return con.execute(sql).df()

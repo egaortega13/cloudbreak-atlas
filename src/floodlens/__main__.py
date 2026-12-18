@@ -1,4 +1,6 @@
 import argparse
+import importlib
+import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
 
@@ -13,25 +15,34 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("publish", help="write public JSON/GeoJSON")
     sub.add_parser("hourly", help="ingest all, transform, publish")
     args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+    from floodlens.settings import load_settings
+
+    settings = load_settings()
     if args.task == "build-static":
         from floodlens.process.static_layers import build_static
-        from floodlens.settings import load_settings
 
-        build_static(load_settings())
-        return 0
-    if args.task == "ingest":
-        import importlib
-
+        build_static(settings)
+    elif args.task == "ingest":
         from floodlens.lake import connect
-        from floodlens.settings import load_settings
 
-        settings = load_settings()
         module = importlib.import_module(f"floodlens.ingest.{args.source}")
-        rows = module.ingest(settings, connect(settings))
-        print(f"ingest {args.source}: {rows} rows")
-        return 0
-    print(f"{args.task}: not implemented")
-    return 2
+        print(f"ingest {args.source}: {module.ingest(settings, connect(settings))} rows")
+    elif args.task == "transform":
+        from floodlens.process.transform import run_dbt
+
+        run_dbt(settings)
+    elif args.task == "publish":
+        from floodlens.publish.now import write_public
+
+        for path in write_public(settings):
+            print(path)
+    else:
+        from floodlens.pipeline import run_hourly
+
+        return run_hourly(settings)
+    return 0
 
 
 if __name__ == "__main__":
