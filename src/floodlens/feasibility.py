@@ -81,3 +81,63 @@ def pass_coverage(rings: list[Ring], aoi: BBox, n: int = 50) -> float:
         for j in range(n)
     )
     return hits / (n * n)
+
+
+# BPS and Kemendagri share kab/kota codes outside DKI Jakarta; inside DKI they are reordered.
+_DKI_BPS_TO_KEMENDAGRI = {
+    "3171": "31.74",  # Jakarta Selatan
+    "3172": "31.75",  # Jakarta Timur
+    "3173": "31.71",  # Jakarta Pusat
+    "3174": "31.73",  # Jakarta Barat
+    "3175": "31.72",  # Jakarta Utara
+}
+_SAME_CODE = {"3201", "3216", "3271", "3275", "3276", "3603", "3671", "3674"}
+
+
+def bps_kab_to_kemendagri(bps_kab: str) -> str:
+    """Map an in-scope BPS kab/kota code (4 digits) to its Kemendagri code (NN.NN)."""
+    if bps_kab in _DKI_BPS_TO_KEMENDAGRI:
+        return _DKI_BPS_TO_KEMENDAGRI[bps_kab]
+    if bps_kab in _SAME_CODE:
+        return f"{bps_kab[:2]}.{bps_kab[2:]}"
+    raise ValueError(f"kab/kota {bps_kab!r} is outside Jabodetabek")
+
+
+def parse_kemendagri_sql(sql: str) -> dict[str, str]:
+    """('code','name') tuples from a Kepmendagri code-list SQL dump."""
+    return dict(
+        re.findall(r"\('(\d{2}(?:\.\d{2}){0,2}(?:\.\d{4})?)','((?:[^'\\]|\\.|'')*)'\)", sql)
+    )
+
+
+def name_keys(name: str) -> set[str]:
+    """Comparison keys for a place name: lowercase letters/digits only, per '/' alternative."""
+    keys = set()
+    for alt in re.split(r"[/\\]", name):
+        alt = re.sub(r"^\s*(kel|kelurahan|desa|kec|kecamatan)\.?\s+", "", alt.strip(), flags=re.I)
+        key = re.sub(r"[^a-z0-9]", "", alt.lower())
+        if key:
+            keys.add(key)
+    return keys
+
+
+def crosswalk(rows: list[dict[str, str]], kemendagri: dict[str, str]) -> list[str | None]:
+    """Kemendagri adm4 code per row (bps_kab, kecamatan, desa), or None when not unique."""
+    out: list[str | None] = []
+    for row in rows:
+        kab = bps_kab_to_kemendagri(row["bps_kab"])
+        kec_codes = [
+            c
+            for c, n in kemendagri.items()
+            if len(c) == 8
+            and c.startswith(kab + ".")
+            and name_keys(n) & name_keys(row["kecamatan"])
+        ]
+        desa_keys = name_keys(row["desa"])
+        hits = [
+            c
+            for c, n in kemendagri.items()
+            if len(c) == 13 and c[:8] in kec_codes and name_keys(n) & desa_keys
+        ]
+        out.append(hits[0] if len(hits) == 1 else None)
+    return out

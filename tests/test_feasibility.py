@@ -113,3 +113,58 @@ def test_pass_coverage_tilted_footprint() -> None:
     # triangle over the AOI's lower-left half: its bbox would claim 100 %
     tri = [(106.30, -6.90), (107.30, -6.90), (106.30, -5.90), (106.30, -6.90)]
     assert pass_coverage([tri], AOI) == pytest.approx(0.5, abs=0.03)
+
+
+def test_bps_kab_to_kemendagri_dki_is_reordered() -> None:
+    from floodlens.feasibility import bps_kab_to_kemendagri
+
+    assert bps_kab_to_kemendagri("3173") == "31.71"  # Jakarta Pusat
+    assert bps_kab_to_kemendagri("3171") == "31.74"  # Jakarta Selatan
+    assert bps_kab_to_kemendagri("3175") == "31.72"  # Jakarta Utara
+    assert bps_kab_to_kemendagri("3276") == "32.76"  # Depok: same in both systems
+    with pytest.raises(ValueError):
+        bps_kab_to_kemendagri("3101")  # Kepulauan Seribu is out of scope
+
+
+def test_parse_kemendagri_sql() -> None:
+    from floodlens.feasibility import parse_kemendagri_sql
+
+    sql = (
+        "INSERT INTO wilayah VALUES\n('31.71','Kota Adm. Jakarta Pusat'),\n"
+        "('31.71.01','Gambir'),\n('31.71.01.1001','Gambir'),\n('31.71.01.1002','Cideng');"
+    )
+    assert parse_kemendagri_sql(sql) == {
+        "31.71": "Kota Adm. Jakarta Pusat",
+        "31.71.01": "Gambir",
+        "31.71.01.1001": "Gambir",
+        "31.71.01.1002": "Cideng",
+    }
+
+
+def test_name_key_tolerates_spacing_case_and_alternates() -> None:
+    from floodlens.feasibility import name_keys
+
+    assert name_keys("Pulo Gebang") == {"pulogebang"}
+    assert name_keys("PULOGEBANG") == {"pulogebang"}
+    assert name_keys("Kel. Cideng") == {"cideng"}
+    assert name_keys("Pondok Kelapa / Pd. Kelapa") == {"pondokkelapa", "pdkelapa"}
+
+
+def test_crosswalk_matches_by_kecamatan_then_desa() -> None:
+    from floodlens.feasibility import crosswalk
+
+    kemendagri = {
+        "31.71": "Kota Adm. Jakarta Pusat",
+        "31.71.06": "Tanah Abang",
+        "31.71.06.1001": "Gelora",
+        "31.71.06.1002": "Bendungan Hilir",
+        "31.71.01": "Gambir",
+        "31.71.01.1001": "Gambir",
+    }
+    rows = [
+        {"bps_kab": "3173", "kecamatan": "Tanah Abang", "desa": "Gelora"},
+        {"bps_kab": "3173", "kecamatan": "TANAH ABANG", "desa": "Bendungan  Hilir"},
+        {"bps_kab": "3173", "kecamatan": "Tanah Abang", "desa": "Atlantis"},
+    ]
+    codes = crosswalk(rows, kemendagri)
+    assert codes == ["31.71.06.1001", "31.71.06.1002", None]

@@ -25,7 +25,7 @@ sources:
     url: https://bpbd.jakarta.go.id/waterlevel
     access: HTML scrape
     latency: ~hourly
-    licence: unclear - no terms on page (ask user)
+    licence: no terms published; user approved use with credit to BPBD DKI Jakarta / Dinas SDA (2026-12-19)
     status: verified
   bmkg_forecast:
     url: https://www.bmkg.go.id/publik/cuaca/{adm4}
@@ -56,13 +56,19 @@ sources:
     access: STAC + COG windowed reads
     latency: hours-days
     licence: CC BY 4.0
-    status: unverified
+    status: verified
   boundaries:
     url: https://data.humdata.org/dataset/cod-ab-idn
-    access: download
-    latency: static
-    licence: verify
-    status: unverified
+    access: download (gdb.zip, layer idn_admin4, BPS codes)
+    latency: static (HDX update 2026-12-18)
+    licence: CC BY-IGO, attribution
+    status: verified
+  kemendagri_codes:
+    url: https://raw.githubusercontent.com/cahyadsn/wilayah/master/db/wilayah.sql
+    access: download (SQL tuples), crosswalk BPS -> Kemendagri by name
+    latency: static (Kepmendagri 300.2.2-2138/2025)
+    licence: MIT (code list from an official decree)
+    status: verified
   fabdem:
     url: https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn
     access: tile download
@@ -92,10 +98,10 @@ sources:
     access: PMTiles extract
     latency: daily builds
     licence: ODbL (OSM)
-    status: unverified
+    status: verified
   eox_s2cloudless:
-    url: https://tiles.maps.eox.at
+    url: https://tiles.maps.eox.at/wmts/1.0.0 (layer s2cloudless-2025_3857)
     access: WMTS
     latency: yearly
     licence: CC BY-NC-SA 4.0
-    status: unverified
+    status: verified

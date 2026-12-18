@@ -60,3 +60,19 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
 - **Latency:** the CDSE `published` time minus acquisition time has a median of **3.6 h** and p90 of 6.3 h (53 products). The Planetary Computer had the same latest scene (15 Dec) as CDSE at check time. PC items carry no `created` field, so PC latency cannot be measured directly.
 - **Processing cost:** one VV slice read with `read_s1_window` (AOI window, overview 0 = **20 m**) gives 30.8 M px (123 MB float32) in ~2–2.5 min over home internet, with **peak RSS 0.47 GB**. It is well inside the laptop limits, and nothing is stored but the window.
 - **Licence:** Copernicus Sentinel data, free and open. The Planetary Computer RTC product is CC BY 4.0.
+
+## Tiling and basemaps — ✅ verified
+- **Vector tiles:** the **GDAL 3.12 bundled with pyogrio writes PMTiles directly** (`gdf.to_file(path, driver="PMTiles", layer="kelurahan", dataset_options={"MINZOOM": "7", "MAXZOOM": "13"})`). A 50-polygon probe produced 65 KB, and it reads back. **No Docker or tippecanoe is needed** for kelurahan or flood-extent tiles.
+- **Protomaps basemap:** the daily planet builds are listed at `https://build-metadata.protomaps.dev/builds.json`. The latest is `20261218.pmtiles` (v4.15.2, 140 GB planet). A Jabodetabek extract needs the `pmtiles extract` CLI (go-pmtiles). Docker Desktop was not running, so the extract size was **not measured**; it is deferred to M1, where the file is built once. Licence: ODbL (OpenStreetMap), with © OpenStreetMap / Protomaps attribution.
+- **EOX Sentinel-2 cloudless:** WMTS capabilities at `https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml` list the layers `s2cloudless-2025_3857` (latest) and `s2cloudless-2024_3857`. Licence for the 2016+ mosaics: CC BY-NC-SA 4.0, with attribution "Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)".
+
+## Admin boundaries (adm4) — ✅ verified, ⚠ needs a code crosswalk
+- **Dataset:** HDX COD-AB Indonesia, `idn_admin_boundaries.gdb.zip` (219 MB, layer `idn_admin4`, EPSG:4326). Source: BPS, versions valid 2020-04-01…2025-10-30, HDX update 2026-12-18. Licence **CC BY-IGO** (attribution).
+- **Fields:** `adm4_name`, `adm4_srcid` (BPS code, e.g. `ID3173010001`), `adm3_name`, `adm2_srcid` (`ID3173`), `adm2_name`, `area_sqkm`. The `adm*_pcode` fields are OCHA codes (`IDN.011.004.001.001`).
+- **In scope:** filtered by BPS kab codes `3171–3175, 3201, 3216, 3271, 3275, 3276, 3603, 3671, 3674` (Kepulauan Seribu 3101 excluded), giving **1,505 features**.
+- **Join-key problem:** BMKG and PetaBencana use **Kemendagri** codes (`31.71.01.1001`); HDX uses **BPS** codes. The structures differ (BPS 4+3+3 against Kemendagri 2+2+2+4), and the DKI kab/kota codes are reordered (BPS 3173 Jakarta Pusat = Kemendagri 31.71). A BPS-derived code is rejected by BMKG.
+- **Crosswalk:** match names within kab → kecamatan → desa against the Kemendagri code list (`crosswalk()` in `floodlens.feasibility`).
+  - Code list: `cahyadsn/wilayah` `db/wilayah.sql`, MIT licence, from Kepmendagri No 300.2.2-2138/2025. Raw: `https://raw.githubusercontent.com/cahyadsn/wilayah/master/db/wilayah.sql`.
+  - **Result: 1,432 / 1,505 (95.1 %) unique matches, 0 duplicates.** The Kemendagri list has 1,502 adm4 codes in scope.
+  - **BMKG check:** 5 / 5 random matched codes returned a forecast for the same kab/kec/desa (e.g. `31.71.07.1003` Karet Tengsin, `32.01.14.2011` Karehkel).
+  - **Unmatched (73):** spelling variants (`Tanjung Priuk`/`Priok`, `Papango`/`Papanggo`, `Gunung Bunder 1`/`Satu`) and non-administrative polygons (`Danau Sunter Dll`). M1 adds fuzzy matching plus a small reviewed override CSV.
