@@ -1,0 +1,17 @@
+name: floodlens
+version: "1.0.0"
+config-version: 2
+profile: floodlens
+model-paths: [models]
+macro-paths: [macros]
+target-path: target
+clean-targets: [target]
+
+models:
+  floodlens:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: external

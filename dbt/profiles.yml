@@ -1,0 +1,10 @@
+floodlens:
+  target: lake
+  outputs:
+    lake:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions: [spatial, httpfs]
+      settings:
+        TimeZone: UTC

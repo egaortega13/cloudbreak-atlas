@@ -1,0 +1,151 @@
+version: 2
+
+models:
+  - name: mart_kelurahan_status
+    columns:
+      - name: kelurahan_code
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [0, 1, 2, 3]}
+      - name: confidence
+        data_tests:
+          - accepted_values:
+              arguments: {values: [0, 1, 2]}
+  - name: mart_source_status
+    columns:
+      - name: source
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: status_quiet_fresh
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 0}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 0, confidence: 1}
+  - name: status_quiet_with_pass
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 0, gfm_flood_fraction: 0.0, gfm_flooded_m2: 0, gfm_acquired_at: '2026-01-22 23:00:00+00'}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 0, confidence: 2}
+  - name: status_rain_watch_3h
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 35, rain_24h_mm: 40, warning_active: false, report_count_6h: 0}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 1, confidence: 1}
+  - name: status_rain_watch_warning
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: true, report_count_6h: 0}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 1, confidence: 1}
+  - name: status_one_report
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 1}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 2, confidence: 1}
+  - name: status_three_reports
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 3}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 3, confidence: 1}
+  - name: status_report_and_gfm
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 1, gfm_flood_fraction: 0.2, gfm_flooded_m2: 50000, gfm_acquired_at: '2026-01-23 01:00:00+00'}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 3, confidence: 2}
+  - name: status_gfm_speckle
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 0, gfm_flood_fraction: 0.2, gfm_flooded_m2: 5000, gfm_acquired_at: '2026-01-23 01:00:00+00'}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 0, confidence: 2}
+  - name: status_rain_missing
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: null, rain_24h_mm: null, warning_active: false, report_count_6h: 0}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: false}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 0, confidence: 0}
+  - name: status_stale_reports
+    model: mart_kelurahan_status
+    given:
+      - input: ref('int_kelurahan_evidence')
+        rows:
+          - {kelurahan_code: 'k1', rain_3h_mm: 0, rain_24h_mm: 0, warning_active: false, report_count_6h: 1}
+      - input: ref('mart_source_status')
+        rows:
+          - {source: rain, is_stale: false}
+          - {source: petabencana_reports, is_stale: true}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', status: 2, confidence: 0}
