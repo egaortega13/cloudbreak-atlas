@@ -16,6 +16,8 @@ def normalize_adm4(raw: str | int) -> str:
     digits = re.sub(r"\D", "", str(raw))
     if len(digits) != 10:
         raise ValueError(f"not a 10-digit adm4 code: {raw!r}")
+    if digits[6] not in "12":  # Kemendagri suffix: 1xxx kelurahan, 2xxx desa
+        raise ValueError(f"{raw!r} looks like a BPS code; crosswalk it to Kemendagri first")
     return f"{digits[:2]}.{digits[2:4]}.{digits[4:6]}.{digits[6:]}"
 
 

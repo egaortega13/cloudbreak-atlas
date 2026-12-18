@@ -168,3 +168,10 @@ def test_crosswalk_matches_by_kecamatan_then_desa() -> None:
     ]
     codes = crosswalk(rows, kemendagri)
     assert codes == ["31.71.06.1001", "31.71.06.1002", None]
+
+
+@pytest.mark.parametrize("bps_code", ["3173010001", "ID3173010001", "3201010001"])
+def test_normalize_adm4_rejects_bps_codes(bps_code: str) -> None:
+    # Kemendagri desa/kelurahan suffixes start with 1 (kelurahan) or 2 (desa); BPS uses 0xxx
+    with pytest.raises(ValueError, match="BPS"):
+        normalize_adm4(bps_code)
