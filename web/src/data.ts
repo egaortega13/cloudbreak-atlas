@@ -16,3 +16,5 @@ export function loadNow(): Promise<NowData> {
 export function loadGeo(name: "reports" | "gauges" | "satellite"): Promise<FeatureCollection> {
   return getJson<FeatureCollection>(`${name}.geojson`);
 }
+
+export const STATIC_BASE: string = import.meta.env.VITE_STATIC_BASE_URL ?? "/static";

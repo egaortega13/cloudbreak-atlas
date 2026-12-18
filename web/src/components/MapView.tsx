@@ -1,0 +1,228 @@
+import { layers, namedFlavor } from "@protomaps/basemaps";
+import type { FeatureCollection } from "geojson";
+import * as maplibregl from "maplibre-gl";
+import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { Protocol } from "pmtiles";
+import { useEffect, useRef, useState } from "react";
+import { alertTitle } from "../alerts";
+import { STATIC_BASE } from "../data";
+import { formatWib } from "../format";
+import { t, type Lang } from "../i18n";
+import { CHROME, CONFIDENCE_OPACITY, SEVERITY_COLORS, STATUS_COLORS } from "../theme";
+import type { Alert, NowData } from "../types";
+
+const ATTRIBUTION =
+  "© OpenStreetMap · Protomaps · Sentinel-2 cloudless by EOX · Copernicus GFM · NASA GPM IMERG · BMKG · PetaBencana.id · BPBD DKI Jakarta / Dinas SDA";
+const EOX = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg";
+const GLYPHS = "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf";
+const SPRITE = "https://protomaps.github.io/basemaps-assets/sprites/v4/dark";
+const AOI: [number, number, number, number] = [106.3, -6.9, 107.3, -5.9];
+
+let protocolAdded = false;
+function ensureProtocol() {
+  if (protocolAdded) return;
+  maplibregl.addProtocol("pmtiles", new Protocol().tile);
+  protocolAdded = true;
+}
+
+const pmtiles = (name: string) =>
+  `pmtiles://${new URL(`${STATIC_BASE}/${name}.pmtiles`, location.href).href}`;
+
+const byIndex = (
+  [c0, c1, c2, c3]: readonly [string, string, string, string],
+  prop: ExpressionSpecification,
+): ExpressionSpecification => ["match", prop, 1, c1, 2, c2, 3, c3, c0];
+
+function style(): StyleSpecification {
+  const flavor = { ...namedFlavor("dark"), background: CHROME.bg, earth: "#10151b" };
+  const status: ExpressionSpecification = ["coalesce", ["feature-state", "status"], 0];
+  const confidence: ExpressionSpecification = ["coalesce", ["feature-state", "confidence"], 1];
+  return {
+    version: 8,
+    glyphs: GLYPHS,
+    sprite: SPRITE,
+    sources: {
+      protomaps: { type: "vector", url: pmtiles("basemap"), attribution: ATTRIBUTION },
+      eox: { type: "raster", tiles: [EOX], tileSize: 256, maxzoom: 15 },
+      kelurahan: { type: "vector", url: pmtiles("kelurahan"), promoteId: "code" },
+      satellite: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      reports: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      gauges: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+    },
+    layers: [
+      ...layers("protomaps", flavor, { lang: "id" }).map((l) => ({
+        ...l,
+        metadata: { group: "basemap" },
+      })),
+      { id: "eox", type: "raster", source: "eox", layout: { visibility: "none" } },
+      {
+        id: "kelurahan-fill",
+        type: "fill",
+        source: "kelurahan",
+        "source-layer": "kelurahan",
+        paint: {
+          "fill-color": byIndex(STATUS_COLORS, status),
+          // Low confidence fades; "no indication" stays quiet but never disappears.
+          "fill-opacity": [
+            "*",
+            [
+              "match",
+              confidence,
+              0,
+              CONFIDENCE_OPACITY[0],
+              2,
+              CONFIDENCE_OPACITY[2],
+              CONFIDENCE_OPACITY[1],
+            ],
+            ["case", ["==", status, 0], 0.35, 1],
+          ],
+        },
+      },
+      {
+        id: "kelurahan-line",
+        type: "line",
+        source: "kelurahan",
+        "source-layer": "kelurahan",
+        paint: { "line-color": CHROME.hairline, "line-width": 0.5 },
+      },
+      {
+        id: "satellite-fill",
+        type: "fill",
+        source: "satellite",
+        paint: { "fill-color": STATUS_COLORS[3], "fill-opacity": 0.55 },
+      },
+      {
+        id: "gauges",
+        type: "circle",
+        source: "gauges",
+        paint: {
+          "circle-radius": 7,
+          "circle-color": byIndex(SEVERITY_COLORS, ["get", "severity"]),
+          "circle-stroke-color": CHROME.text,
+          "circle-stroke-width": 2,
+        },
+      },
+      {
+        id: "reports",
+        type: "circle",
+        source: "reports",
+        paint: {
+          "circle-radius": 5,
+          "circle-color": byIndex(SEVERITY_COLORS, ["get", "severity"]),
+          "circle-stroke-color": CHROME.bg,
+          "circle-stroke-width": 1.5,
+        },
+      },
+    ],
+  };
+}
+
+interface Props {
+  data: NowData;
+  geo: Record<"reports" | "gauges" | "satellite", FeatureCollection | null>;
+  focus: Alert | null;
+  lang: Lang;
+}
+
+export function MapView({ data, geo, focus, lang }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<maplibregl.Map | null>(null);
+  const [mode, setMode] = useState<"map" | "satellite">("map");
+
+  useEffect(() => {
+    if (!el.current) return;
+    ensureProtocol();
+    const m = new maplibregl.Map({
+      container: el.current,
+      style: style(),
+      bounds: AOI,
+      // On phones the bottom sheet covers ~40% of the map; keep the AOI above it.
+      fitBoundsOptions: matchMedia("(max-width: 767px)").matches
+        ? { padding: { top: 110, bottom: innerHeight * 0.4, left: 10, right: 10 } }
+        : undefined,
+      attributionControl: false,
+    });
+    m.addControl(
+      new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }),
+    );
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    m.on("load", () => {
+      // Start collapsed, as maplibre does after the first interaction.
+      el.current
+        ?.querySelector(".maplibregl-compact-show")
+        ?.classList.remove("maplibregl-compact-show");
+      setMap(m);
+    });
+    return () => m.remove();
+  }, []);
+
+  // Hourly status joins the static tiles on the client via feature-state (tiles never rebuilt).
+  useEffect(() => {
+    if (!map) return;
+    map.removeFeatureState({ source: "kelurahan", sourceLayer: "kelurahan" });
+    for (const [code, [status, confidence]] of Object.entries(data.kelurahan)) {
+      map.setFeatureState(
+        { source: "kelurahan", sourceLayer: "kelurahan", id: code },
+        { status, confidence },
+      );
+    }
+  }, [map, data]);
+
+  useEffect(() => {
+    if (!map) return;
+    for (const name of ["reports", "gauges", "satellite"] as const) {
+      const fc = geo[name];
+      if (fc) (map.getSource(name) as maplibregl.GeoJSONSource).setData(fc);
+    }
+  }, [map, geo]);
+
+  useEffect(() => {
+    if (!map) return;
+    for (const layer of map.getStyle().layers) {
+      const group = (layer.metadata as { group?: string } | undefined)?.group;
+      if (group === "basemap" && !["background"].includes(layer.type)) {
+        map.setLayoutProperty(layer.id, "visibility", mode === "map" ? "visible" : "none");
+      }
+    }
+    map.setLayoutProperty("eox", "visibility", mode === "satellite" ? "visible" : "none");
+  }, [map, mode]);
+
+  useEffect(() => {
+    if (!map || !focus || focus.lon === null || focus.lat === null) return;
+    const at: [number, number] = [focus.lon, focus.lat];
+    map.flyTo({ center: at, zoom: 13, essential: true });
+    const ring = document.createElement("div");
+    ring.className = "focus-ring";
+    const marker = new maplibregl.Marker({ element: ring }).setLngLat(at).addTo(map);
+    const body = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = alertTitle(focus, lang);
+    const meta = document.createElement("span");
+    meta.textContent = [focus.time && formatWib(focus.time, lang), focus.source]
+      .filter(Boolean)
+      .join(" · ");
+    body.append(title, meta);
+    const popup = new maplibregl.Popup({ className: "map-popover", offset: 18, closeButton: true })
+      .setLngLat(at)
+      .setDOMContent(body)
+      .addTo(map);
+    return () => {
+      marker.remove();
+      popup.remove();
+    };
+  }, [map, focus, lang]);
+
+  return (
+    <div className="map-wrap">
+      <div ref={el} className="map" data-testid="map" />
+      <div className="map-toggle" role="group">
+        {(["map", "satellite"] as const).map((m) => (
+          <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
+            {t(lang, `map.${m}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
