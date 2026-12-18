@@ -17,3 +17,9 @@ def load_sources(path: Path = Path("config/sources.yaml")) -> dict[str, dict[str
         if src["status"] not in STATUSES:
             raise ValueError(f"source {name!r} has invalid status {src['status']!r}")
     return sources
+
+
+def load_aoi(path: Path = Path("config/sources.yaml")) -> tuple[float, float, float, float]:
+    """AOI bbox as (lon_min, lat_min, lon_max, lat_max)."""
+    lon_min, lat_min, lon_max, lat_max = yaml.safe_load(path.read_text())["aoi_bbox"]
+    return float(lon_min), float(lat_min), float(lon_max), float(lat_max)

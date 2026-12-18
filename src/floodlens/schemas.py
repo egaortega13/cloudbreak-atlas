@@ -1,0 +1,30 @@
+"""pandera schemas: the trust boundary for every external response (CLAUDE.md)."""
+
+import pandera.pandas as pa
+
+from floodlens.config import load_aoi
+
+MARGIN = 0.5  # degrees around the AOI; anything further out is a parsing error
+LON_MIN, LAT_MIN, LON_MAX, LAT_MAX = load_aoi()
+UTC = "datetime64[ns, UTC]"
+
+
+def lon_col() -> pa.Column:
+    return pa.Column(float, pa.Check.in_range(LON_MIN - MARGIN, LON_MAX + MARGIN))
+
+
+def lat_col() -> pa.Column:
+    return pa.Column(float, pa.Check.in_range(LAT_MIN - MARGIN, LAT_MAX + MARGIN))
+
+
+ReportsSchema = pa.DataFrameSchema(
+    {
+        "report_id": pa.Column(str, unique=True),
+        "observed_at": pa.Column(UTC),
+        "lon": lon_col(),
+        "lat": lat_col(),
+        "depth_cm": pa.Column("Int64", pa.Check.in_range(0, 500), nullable=True),
+        "source_url": pa.Column(str, pa.Check.str_startswith("https://petabencana.id/reports/")),
+    },
+    strict=True,
+)

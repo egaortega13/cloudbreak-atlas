@@ -19,6 +19,17 @@ def main(argv: list[str] | None = None) -> int:
 
         build_static(load_settings())
         return 0
+    if args.task == "ingest":
+        import importlib
+
+        from floodlens.lake import connect
+        from floodlens.settings import load_settings
+
+        settings = load_settings()
+        module = importlib.import_module(f"floodlens.ingest.{args.source}")
+        rows = module.ingest(settings, connect(settings))
+        print(f"ingest {args.source}: {rows} rows")
+        return 0
     print(f"{args.task}: not implemented")
     return 2
 
