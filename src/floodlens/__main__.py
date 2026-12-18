@@ -1,6 +1,6 @@
 import argparse
 
-SOURCES = ("petabencana", "bpbd", "bmkg", "gsmap", "gfm")
+SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
 
 
 def main(argv: list[str] | None = None) -> int:

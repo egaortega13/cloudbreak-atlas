@@ -1,7 +1,10 @@
 """Live checks that each source still returns the fields we rely on. Run: pytest -m live."""
 
+import os
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 
+import httpx
 import pytest
 
 from floodlens import probes
@@ -112,3 +115,19 @@ def test_petabencana_floods_archive_has_2020_event() -> None:
     )
     assert len(rows) >= 100
     assert {"area_id", "max_state", "last_updated"} <= rows[0].keys()
+
+
+def test_imerg_early_is_fresh() -> None:
+    """Primary rain source: newest half-hour must be < 12 h old (target ~4 h)."""
+    newest = probes.search_imerg_early(page_size=1)[0]
+    age_h = (datetime.now(UTC) - newest["end"]).total_seconds() / 3600
+    assert age_h < 12, f"IMERG Early is {age_h:.1f} h old"
+
+
+@pytest.mark.skipif(not os.environ.get("EARTHDATA_TOKEN"), reason="needs EARTHDATA_TOKEN")
+def test_imerg_early_download_authorised() -> None:
+    url = probes.search_imerg_early(page_size=1)[0]["url"]
+    headers = {"Authorization": f"Bearer {os.environ['EARTHDATA_TOKEN']}", "Range": "bytes=0-7"}
+    r = httpx.get(url, headers=headers, timeout=60, follow_redirects=True)
+    assert r.status_code in (200, 206)
+    assert r.content[:8] == b"\x89HDF\r\n\x1a\n"

@@ -101,7 +101,10 @@ Status: ✅ verified · ⚠ works with a caveat · ⛔ blocked (needs an account
 |---|---|---|---|---|---|---|
 | **Copernicus GFM** | Sentinel-1 flood extent, 3-algorithm ensemble; archive 2015– | 20 m; each S1 pass; ~5–8 h (provider figure) | REST API `api.gfm.eodc.eu/v2`, account | Copernicus free & open | MVP satellite layer; benchmark for our own SAR method | ⛔ |
 | **Sentinel-1 RTC** (Planetary Computer) | Terrain-corrected backscatter VV/VH | 10 m (20 m overview); **S1D only, full-AOI every 8 d median / 12 d max**; same latest scene as CDSE | STAC `planetarycomputer.microsoft.com/api/stac/v1`, collection `sentinel-1-rtc`; signed COG windowed reads | CC BY 4.0 | Input to our own SAR method (M2). Cross-check / fallback: CDSE STAC `sentinel-1-grd` (anonymous, rate-limited; GRD published median 3.6 h after acquisition) | ✅ |
-| **GSMaP NRT** (JAXA) | Satellite rainfall | 0.1°; hourly; ~4 h (provider figure) | FTP after free registration | Free, attribution | Rain 3 h / 24 h per kelurahan | ⛔ |
+| **NASA GPM IMERG Early** (V07, `GPM_3IMERGHHE`) | Satellite rainfall, the **primary** rain source | 0.1°; half-hourly; **4.6 h median, 4.9 h max** after the half-hour ends (100 granules, 16–18 Dec 2026) | Granule list: CMR `cmr.earthdata.nasa.gov/search/granules.umm_json` (anonymous). Data: GES DISC HTTPS/OPeNDAP with an Earthdata Login token | NASA open data; cite GES DISC | Rain 3 h / 24 h per kelurahan, through the rainfall adapter (§8) | ⚠ token pending |
+| **GSMaP NRT** (JAXA) | Satellite rainfall | 0.1°; hourly; ~4 h (provider figure) | FTP `hokusai.eorc.jaxa.jp`: **suspended since 2026-11-18** after unauthorized access; no restart date (status page `earth.jaxa.jp/service-status`, 2026-12-09) | Free, attribution | Not used. Could return as a second provider behind the adapter | ⛔ |
+| **GSMaP via JAXA Earth API** | GSMaP hourly (standard, gauge-adjusted) and NRT daily COGs | STAC `data.earth.jaxa.jp/stac/cog/v1`; hourly product is the multi-day-latency *standard* run; **both feeds stopped at 2026-11-15 / 11-17** | Anonymous STAC + COG | JAXA, "proprietary" with attribution | Not used (not near real time, and stalled) | ⛔ |
+| **GSMaP via G-Portal** | GSMaP NRT hourly | Portal is up ("available as usual"), but its GSMaP NRT feed is untested | SFTP after G-Portal registration | JAXA terms | Not used; check only if IMERG fails | — untested |
 | **BMKG forecast** | 3-day weather category per kelurahan, 3-hourly | 18 steps; issued 2×/day; **no rainfall amount** | JSON `www.bmkg.go.id/publik/cuaca/{adm4}` (Kemendagri code; the old `api.bmkg.go.id` URL redirects here) | Free; BMKG must be credited | **Context only**, never a rain input | ✅ |
 | **BMKG nowcast (CAP)** | Heavy-rain / thunderstorm warnings with polygons | As issued, valid ~2 h | RSS `www.bmkg.go.id/alerts/nowcast/id` → CAP 1.2 XML per alert (`<polygon>` as "lat,lon …", times `+07:00`) | Free; BMKG must be credited | Warning evidence (spatial match to kelurahan) | ✅ |
 | **PetaBencana.id reports** | Crowd flood reports with depth (cm) | Point; real time; sparse (3 in ID-JK over 7 days in Dec 2026) | `data.petabencana.id/reports?admin=&disaster=flood&timeperiod=&geoformat=geojson`; `/reports/archive` for history (28 reports for the Mar 2025 Bekasi flood) | CC BY-NC 4.0, attribution | Confirmation evidence; validation truth | ✅ |
@@ -149,6 +152,7 @@ Paid or proprietary items: **none required.** An optional custom domain (~IDR 15
 | Layer | Choice | Why |
 |---|---|---|
 | Ingestion | Python package `floodlens` (httpx, pystac-client, rioxarray) exposed as a CLI | One codebase called by both schedulers |
+| Rainfall adapter | `floodlens.ingest.rain`: every provider returns the same frame (`obs_start`, `obs_end` UTC, `cell_lon`, `cell_lat`, `rain_mm` NULL when missing, `provider`) into one bronze table `rain`; `rainfall.provider` in `config/sources.yaml` picks the provider (now `imerg_early`) | A provider can vanish without notice (GSMaP, 2026-11); swapping it changes no dbt model and no web code |
 | Storage | Files: Parquet/GeoParquet + COG on laptop disk and R2 | No server to keep alive. Cheap, portable, inspectable |
 | Warehouse | DuckDB + spatial extension | Runs inside any job (CI, Actions, Airflow). PostGIS would need an always-on host, which breaks the laptop-off constraint |
 | Transformations | dbt-duckdb (staging → intermediate → marts), external Parquet to R2 | Recognisable, tested SQL; lineage docs |
@@ -183,7 +187,7 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 ### 9.2 Evidence per kelurahan-hour
 | Evidence | Source | Window |
 |---|---|---|
-| Rain accumulation | GSMaP NRT | 3 h, 24 h |
+| Rain accumulation | NASA IMERG Early (via the rainfall adapter) | 3 h, 24 h |
 | Active weather warning | BMKG CAP | current |
 | Upstream gauge siaga level | BPBD DKI water level (siaga from official per-post thresholds); PetaBencana gauges only if that feed returns | latest reading |
 | Crowd flood reports | PetaBencana | last 6 h |
@@ -283,7 +287,7 @@ This changes the original four tabs. "Overview" and "Real-Time" were merged beca
   - data-age chips per source;
   - the confidence legend;
   - the disclaimer ("Bukan peringatan resmi / Not an official warning", with links to BPBD DKI and BMKG);
-  - attributions (PetaBencana, BMKG, Copernicus, JAXA, OSM, EOX).
+  - attributions (PetaBencana, BMKG, Copernicus, NASA GPM IMERG, OSM, EOX).
 - **Accessibility:** WCAG AA contrast, keyboard-reachable controls, status never conveyed by colour alone (icon + text label).
 
 ## 11. Repository, development, testing and CI
@@ -302,7 +306,7 @@ docs/                       method.md, validation/, adr/
   - `uv sync`;
   - `docker compose up` (Airflow at http://localhost:8080);
   - `pnpm --dir web dev`.
-- **Secrets:** `.env` (git-ignored) locally; GitHub secrets in CI. They cover R2 keys, JAXA FTP and GFM.
+- **Secrets:** `.env` (git-ignored) locally; GitHub secrets in CI. They cover R2 keys, the Earthdata Login token (`EARTHDATA_TOKEN`) and GFM.
 - **CI on every PR:**
   - ruff, mypy, pytest;
   - sqlfluff, then `dbt build` on fixture data (DuckDB in-memory);
@@ -321,7 +325,7 @@ docs/                       method.md, validation/, adr/
 | # | Milestone | Contents | Done when |
 |---|---|---|---|
 | M0 ✅ (2026-12-19) | Feasibility spike | Live-test every source in §7; measure the actual 2026 Sentinel-1 revisit over the AOI; confirm licences (BPBD feed, boundaries); check that adm4 codes match BMKG | A notebook is committed, and §7 is updated with verified endpoints, latency and licences. **Met:** `notebooks/m0_feasibility.ipynb`; §7 verified, with GSMaP, GFM and R2 blocked pending accounts (deferred to M1 by the user) |
-| M1 | MVP | **First:** create GSMaP, GFM and R2 accounts and verify them (M0 deferral); BPS→Kemendagri crosswalk to ≥ 99 % (fuzzy match + reviewed override CSV); measure the basemap extract. Then: repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
+| M1 | MVP | **First:** create Earthdata Login, GFM and R2 accounts and verify them (M0 deferral); BPS→Kemendagri crosswalk to ≥ 99 % (fuzzy match + reviewed override CSV); measure the basemap extract. Then: repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
 | M2 | Own SAR method + validation | Airflow docker-compose stack; v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by validation (§9.1 step 6); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
 | M3 | Full dashboard | AOI draw, right-rail charts, scrubber, linked highlighting, History and Compare tabs, tablet and mobile layouts | Playwright passes at 375 / 820 / 1440 px, and the impeccable critique fixes are applied |
 | M4 | Launch polish | Architecture diagram, ADRs, data-quality badge, LinkedIn-ready README with GIF | An outside reader runs `docker compose up` and reproduces one event backfill from the README alone |
@@ -333,7 +337,9 @@ docs/                       method.md, validation/, adr/
 | GitHub Actions disables scheduled jobs after 60 days without repo activity; cron runs start 5–30 min late | Keepalive step; hourly cadence tolerates the delay |
 | The BPBD page changes layout, or BPBD objects to its use (no published terms; use approved by the user with credit) | Parser test with a saved fixture; credit BPBD DKI Jakarta / Dinas SDA; stop on request; shown as "stale", never hidden |
 | Planetary Computer access or latency changes | CDSE openEO fallback; GFM always covers the satellite layer |
-| GSMaP NRT files are deleted after ~3 days | Ingest hourly; keep our own bronze copy clipped to the AOI |
+| A single rain provider goes dark (JAXA GSMaP was suspended on 2026-11-18 with no restart date) | Rain sits behind one adapter (§8) with a provider switch in config; IMERG Early is primary; rain is NULL (never 0) and the source shows "stale" when the provider fails, which drops confidence to Low |
+| IMERG Early arrives ~4.6 h after the half-hour (vs. hourly gauges and reports) | The rain chip shows the observation time, not the fetch time; rain is "watch" evidence, gauges and reports carry the "now" |
+| Earthdata Login tokens expire after 60 days | Token in GitHub secrets; an auth failure marks rain stale and fails loudly in the run record; renew it on a calendar reminder |
 | Satellite revisit is only every 8 days at the median, from a single satellite (S1D) | Satellite stays confirmation, not the live signal; a S1D outage means no new images, shown explicitly |
 | HDX boundaries use BPS codes and the crosswalk by name is imperfect (95.1 % in M0) | Fuzzy match + reviewed override CSV in M1; unmatched kelurahan are still shown but get no BMKG forecast |
 | Non-commercial licences (PetaBencana, FABDEM, EOX) | Fine for a non-commercial portfolio; licence table in the README |
@@ -350,7 +356,8 @@ docs/                       method.md, validation/, adr/
 ## 14. Open questions
 - Final project name and an optional custom domain (otherwise the free `*.pages.dev`).
 - GFM API authentication and rate limits (M1, needs an account).
-- GSMaP NRT FTP path and real latency (M1, needs registration); NASA IMERG Early as the fallback if registration stalls.
+- IMERG Early: OPeNDAP AOI subset vs. full-granule HDF5 download (M1 Task 10, needs the Earthdata token).
+- Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
 - R2 URL scheme for DuckDB writes (`r2://` vs `s3://` with endpoint) (M1, needs an account).
 - Size of the Jabodetabek Protomaps extract (M1).
 - Official siaga thresholds per BPBD post, needed because the page shows only levels (M1).
@@ -371,4 +378,6 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M0: HDX COD-AB (BPS codes) + name crosswalk to Kemendagri codes (cahyadsn/wilayah, MIT) | HDX has the best open adm4 polygons, but BMKG and PetaBencana use Kemendagri codes; M0 match 95.1 %, 0 duplicates |
 | 2026-12-19 | M0: GSMaP, GFM and R2 verification deferred to the start of M1 | Accounts not created yet (user decision) |
 | 2026-12-19 | Machine learning allowed for the SAR flood mask; the best of Otsu baseline / U-Net (Sen1Floods11) / GFM is chosen by validation in M2 | User decision; choose on evidence, not by assumption |
+| 2026-12-19 | GSMaP dropped; NASA IMERG Early is the primary rain source | JAXA suspended the GSMaP sites and FTP on 2026-11-18 (unauthorized access, no restart date); JAXA Earth API GSMaP is not near real time and stopped on 2026-11-15; IMERG Early measured live at 4.6 h median latency |
+| 2026-12-19 | Rainfall behind a single adapter (`floodlens.ingest.rain`) with one bronze schema and a provider switch in config | One provider already failed without notice; switching must not touch dbt or the web app |
 | 2026-12-19 | Vector tiles via pyogrio's bundled GDAL (PMTiles driver) instead of tippecanoe/Docker | Verified in M0; no extra tool needed |

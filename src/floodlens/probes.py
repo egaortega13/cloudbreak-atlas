@@ -2,6 +2,7 @@
 
 import html as htmlmod
 import re
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -156,3 +157,35 @@ def parse_bpbd_levels(page: str) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+CMR_GRANULES = "https://cmr.earthdata.nasa.gov/search/granules.umm_json"
+
+
+def _utc(stamp: str) -> datetime:
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
+def parse_imerg_granules(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """CMR UMM-JSON granules -> period end, first publication (CMR Insert) and data URL."""
+    rows = []
+    for g in body["items"]:
+        umm = g["umm"]
+        insert = next(d["Date"] for d in umm["ProviderDates"] if d["Type"] == "Insert")
+        url = next(u["URL"] for u in umm["RelatedUrls"] if u.get("Type") == "GET DATA")
+        end = umm["TemporalExtent"]["RangeDateTime"]["EndingDateTime"]
+        rows.append({"end": _utc(end), "published": _utc(insert), "url": url})
+    return rows
+
+
+def search_imerg_early(page_size: int = 100) -> list[dict[str, Any]]:
+    """Newest NASA IMERG Early half-hourly granules (V07). Listing is anonymous;
+    the data URLs need an Earthdata Login token."""
+    body = _get(
+        CMR_GRANULES,
+        short_name="GPM_3IMERGHHE",
+        version="07",
+        sort_key="-start_date",
+        page_size=page_size,
+    ).json()
+    return parse_imerg_granules(body)

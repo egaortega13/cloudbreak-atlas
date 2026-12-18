@@ -1,6 +1,7 @@
+import json
 from pathlib import Path
 
-from floodlens.probes import parse_bpbd_levels
+from floodlens.probes import parse_bpbd_levels, parse_imerg_granules
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -23,3 +24,14 @@ def test_parse_bpbd_levels_missing_value_is_none() -> None:
     assert parse_bpbd_levels(html) == [
         {"post": "Pos Depok", "time": "01:00", "level_cm": None, "weather": None}
     ]
+
+
+def test_parse_imerg_granules_fixture() -> None:
+    body = json.loads(Path("tests/fixtures/imerg/cmr_granules.json").read_text(encoding="utf8"))
+    rows = parse_imerg_granules(body)
+    assert len(rows) == 3
+    first = rows[0]
+    assert first["end"].tzinfo is not None and first["end"].minute in (29, 30, 59, 0)
+    assert first["published"] > first["end"]
+    assert first["url"].startswith("https://data.gesdisc.earthdata.nasa.gov/data/GPM_L3/")
+    assert first["url"].endswith(".HDF5")

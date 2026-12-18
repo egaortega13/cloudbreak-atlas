@@ -93,7 +93,18 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
 | FABDEM v1.2 (30 m bare-earth) | `data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/S10E100-N00E110_FABDEM_V1-2.zip` | 679 MB zip (10°×10°; keep only the AOI tiles) | CC BY-NC-SA 4.0 |
 | WorldPop 2025 constrained (100 m) | `data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/IDN/v1/100m/constrained/idn_pop_2025_CN_100m_R2025A_v1.tif` | 169 MB (whole Indonesia; clip to the AOI) | CC BY 4.0 |
 
+## Rainfall — re-checked live on 2026-12-19 (after JAXA's suspension)
+- **JAXA GSMaP — ⛔ suspended.** `earth.jaxa.jp/service-status/en.html` (published 2026-12-09) lists *Global Rainfall Watch (GSMaP)*, *GSMaP Now* and the FTP host `hokusai.eorc.jaxa.jp` as suspended after unauthorized access. JAXA's press release dates the takedown to 2026-11-18; there is no restart date. Live check: `sharaku.eorc.jaxa.jp/GSMaP/` serves "Service Unavailable" and `hokusai.eorc.jaxa.jp` times out.
+- **JAXA Earth API — ⛔ not usable.** It is up, and its STAC (`data.earth.jaxa.jp/stac/cog/v1/catalog.json`) carries `JAXA.EORC_GSMaP_standard.Gauge.v6_hourly` (hourly COGs, the gauge-adjusted *standard* product, which lags by days) and `JAXA.EORC_GSMaP_NRT.Gauge.Ext.00Z-23Z.v6_daily`. Both stop at **2026-11-15 23Z** and **2026-11-17** respectively, so the upstream processing is halted too. Licence field: "proprietary".
+- **G-Portal — untested.** Listed as "available as usual" and `www.gportal.jaxa.jp` answers. GSMaP NRT hourly is distributed there by SFTP after registration. Given that the JAXA Earth API feeds stalled, it is probably stalled as well. Check it only if IMERG fails.
+- **NASA GPM IMERG Early V07 (`GPM_3IMERGHHE`) — primary, ⚠ token pending.**
+  - Granule list: CMR `cmr.earthdata.nasa.gov/search/granules.umm_json?short_name=GPM_3IMERGHHE&version=07&sort_key=-start_date` is anonymous (`probes.search_imerg_early`; fixture `tests/fixtures/imerg/cmr_granules.json`).
+  - Grid: 0.1°, half-hourly; files `3B-HHR-E.MS.MRG.3IMERG.YYYYMMDD-SHHMMSS-EHHMMSS.MMMM.V07C.HDF5` under `data.gesdisc.earthdata.nasa.gov/data/GPM_L3/GPM_3IMERGHHE.07/YYYY/DOY/`.
+  - **Latency (measured):** first publication (CMR `ProviderDates` Insert) minus the end of the half-hour, 100 granules from 2026-12-16 11:30Z to 2026-12-18 13:00Z: min 4.4 h, **median 4.6 h**, p90 4.9 h, max 4.9 h. CMR `revision-date` is not the publication time, because reissued granules get a later date.
+  - **Access:** the data URL redirects to `urs.earthdata.nasa.gov` (302), and OPeNDAP returns an HTML login page, so numbers need an Earthdata Login bearer token (`EARTHDATA_TOKEN`). Live test `test_imerg_early_download_authorised` is skipped until it is set.
+  - Licence: NASA open data, no restrictions; cite GES DISC.
+
 ## Credential-gated — ⛔ blocked (deferred to M1 by the user on 2026-12-19)
-- **JAXA GSMaP NRT** (hourly rain): needs the free FTP registration. Not tested. Fallback candidate if registration stalls: NASA GPM IMERG Early (needs a free Earthdata login).
+- **NASA GPM IMERG Early** (rain): see *Rainfall* below. The granule list and latency are verified; downloading data needs an Earthdata Login token.
 - **Copernicus GFM** (satellite flood extent): needs a free portal account. Not tested.
 - **Cloudflare R2** (storage; DuckDB `r2://` write): needs an account and keys. Not tested.

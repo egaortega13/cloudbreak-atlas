@@ -45,11 +45,23 @@ sources:
     latency: as issued
     licence: free, BMKG must be credited
     status: verified
+  imerg_early:
+    url: https://cmr.earthdata.nasa.gov/search/granules.umm_json?short_name=GPM_3IMERGHHE&version=07
+    access: CMR list anonymous; data via GES DISC with Earthdata Login token (EARTHDATA_TOKEN)
+    latency: 4.6 h median, 4.9 h max (measured 2026-12-16..18)
+    licence: NASA open data, cite GES DISC
+    status: unverified  # list + latency verified; download pending the token
   gsmap:
     url: ftp://hokusai.eorc.jaxa.jp/realtime_ver
-    access: FTP after free registration
-    latency: ~4 h
+    access: suspended by JAXA since 2026-11-18 (unauthorized access), no restart date
+    latency: ~4 h (provider figure)
     licence: free, attribution
+    status: blocked
+  gsmap_jaxa_earth_api:
+    url: https://data.earth.jaxa.jp/stac/cog/v1/catalog.json
+    access: anonymous STAC + COG
+    latency: standard product (days); feeds stopped 2026-11-15 (hourly) / 2026-11-17 (NRT daily)
+    licence: JAXA, proprietary with attribution
     status: blocked
   gfm:
     url: https://api.gfm.eodc.eu/v2
