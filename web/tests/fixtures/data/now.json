@@ -1,0 +1,76 @@
+{
+  "generated_at": "2026-01-23T05:05:00Z",
+  "run_ts": "2026-01-23T05:00:00Z",
+  "method_version": "v0",
+  "sources": [
+    {
+      "id": "rain",
+      "last_success_at": "2026-01-23T05:00:00Z",
+      "last_observed_at": "2026-01-23T00:30:00Z",
+      "stale": false
+    },
+    {
+      "id": "bpbd_gauges",
+      "last_success_at": "2026-01-23T05:00:00Z",
+      "last_observed_at": "2026-01-23T05:00:00Z",
+      "stale": false
+    },
+    {
+      "id": "petabencana_reports",
+      "last_success_at": "2026-01-23T05:00:00Z",
+      "last_observed_at": "2026-01-23T04:10:00Z",
+      "stale": false
+    },
+    {
+      "id": "bmkg_cap",
+      "last_success_at": "2026-01-23T05:00:00Z",
+      "last_observed_at": null,
+      "stale": false
+    },
+    { "id": "gfm", "last_success_at": null, "last_observed_at": null, "stale": true }
+  ],
+  "kpis": {
+    "kelurahan_flagged": 2,
+    "reports_6h": 3,
+    "rain_3h_max_mm": 41.5,
+    "gauge_worst": { "name": "Manggarai BKB", "siaga": 2, "level_cm": 905 },
+    "satellite_last_acquired_at": null
+  },
+  "kelurahan": {
+    "31.74.01.1001": [3, 1],
+    "31.74.01.1002": [2, 1],
+    "31.71.01.1001": [1, 2]
+  },
+  "alerts": [
+    {
+      "id": "gauge:manggarai-bkb",
+      "kind": "gauge",
+      "params": { "name": "Manggarai BKB", "siaga": 2, "level_cm": 905 },
+      "time": "2026-01-23T05:00:00Z",
+      "lon": 106.8484,
+      "lat": -6.20785,
+      "source": "BPBD DKI Jakarta",
+      "severity": 2
+    },
+    {
+      "id": "report:400300",
+      "kind": "report",
+      "params": { "depth_cm": 80 },
+      "time": "2026-01-23T04:10:00Z",
+      "lon": 106.8652,
+      "lat": -6.2413,
+      "source": "PetaBencana.id",
+      "severity": 3
+    },
+    {
+      "id": "warning:2.49.0.1.360.0",
+      "kind": "warning",
+      "params": { "event": "Hujan Lebat dan Petir" },
+      "time": "2026-01-23T03:40:00Z",
+      "lon": 106.82,
+      "lat": -6.3,
+      "source": "BMKG",
+      "severity": 1
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [106.8484, -6.20785] },
+      "properties": {
+        "id": "manggarai-bkb",
+        "name": "Manggarai BKB",
+        "time": "2026-01-23T05:00:00Z",
+        "level_cm": 905,
+        "siaga": 2,
+        "severity": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "id": "pos-depok",
+        "name": "Pos Depok",
+        "time": "2026-01-23T05:00:00Z",
+        "level_cm": 170,
+        "siaga": 4,
+        "severity": 0
+      }
+    }
+  ]
+}

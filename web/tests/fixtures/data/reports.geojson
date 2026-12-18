@@ -1,0 +1,16 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [106.8652, -6.2413] },
+      "properties": {
+        "id": "400300",
+        "time": "2026-01-23T04:10:00Z",
+        "depth_cm": 80,
+        "severity": 3,
+        "url": "https://petabencana.id/reports/x"
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 
 # data and build output
 data/
+!web/tests/fixtures/data/
 dist/
 *.tif
 *.pmtiles
