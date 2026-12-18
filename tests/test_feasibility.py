@@ -6,6 +6,7 @@ from floodlens.feasibility import (
     aoi_coverage,
     latency_hours,
     normalize_adm4,
+    pass_coverage,
     revisit_stats,
     strip_personal,
 )
@@ -94,3 +95,21 @@ def test_aoi_coverage_half() -> None:
 def test_aoi_coverage_disjoint_and_full() -> None:
     assert aoi_coverage((0.0, 0.0, 1.0, 1.0), AOI) == 0.0
     assert aoi_coverage((100.0, -10.0, 110.0, 0.0), AOI) == pytest.approx(1.0)
+
+
+def _rect(x0: float, y0: float, x1: float, y1: float) -> list[tuple[float, float]]:
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+
+
+def test_pass_coverage_merges_slices() -> None:
+    north = _rect(100.0, -6.40, 110.0, 0.0)  # top half of the AOI
+    south = _rect(100.0, -10.0, 110.0, -6.40)  # bottom half
+    assert pass_coverage([north, south], AOI) == pytest.approx(1.0, abs=0.02)
+    assert pass_coverage([north, north], AOI) == pytest.approx(0.5, abs=0.02)
+    assert pass_coverage([], AOI) == 0.0
+
+
+def test_pass_coverage_tilted_footprint() -> None:
+    # triangle over the AOI's lower-left half: its bbox would claim 100 %
+    tri = [(106.30, -6.90), (107.30, -6.90), (106.30, -5.90), (106.30, -6.90)]
+    assert pass_coverage([tri], AOI) == pytest.approx(0.5, abs=0.03)

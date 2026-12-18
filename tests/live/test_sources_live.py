@@ -50,3 +50,28 @@ def test_bpbd_waterlevel_rows() -> None:
     rows = probes.parse_bpbd_levels(probes.fetch_bpbd_waterlevel())
     names = {r["post"] for r in rows}
     assert {"Bendung Katulampa", "Pos Depok", "Manggarai BKB"} <= names
+
+
+def test_s1_rtc_search_returns_items() -> None:
+    items = probes.search_s1_rtc((106.30, -6.90, 107.30, -5.90), "2026-11-01", "2026-11-30")
+    assert items
+    keys = {
+        "id",
+        "datetime",
+        "relative_orbit",
+        "orbit_state",
+        "platform",
+        "bbox",
+        "geometry",
+        "created",
+    }
+    assert keys <= items[0].keys()
+    assert items[0]["datetime"].tzinfo is not None
+
+
+def test_s1_rtc_window_read_fits_memory() -> None:
+    aoi = (106.30, -6.90, 107.30, -5.90)
+    items = probes.search_s1_rtc(aoi, "2026-12-01", "2026-12-19")
+    stats = probes.read_s1_window(items[0]["vv_href"], aoi, overview=0)
+    assert stats["pixels"] > 1_000_000
+    assert stats["peak_rss_gb"] < 2.0

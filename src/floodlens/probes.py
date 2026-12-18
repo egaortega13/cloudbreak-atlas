@@ -51,6 +51,70 @@ def fetch_bpbd_waterlevel() -> str:
     return fetch_text("https://bpbd.jakarta.go.id/waterlevel")
 
 
+S1_STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
+
+
+def search_s1_rtc(
+    aoi: tuple[float, float, float, float], start: str, end: str, stac_url: str = S1_STAC
+) -> list[dict[str, Any]]:
+    """Sentinel-1 RTC items over the AOI (needs the `m0` uv group)."""
+    from datetime import datetime
+
+    from pystac_client import Client
+
+    collection = "sentinel-1-rtc" if stac_url == S1_STAC else "sentinel-1-grd"
+    search = Client.open(stac_url).search(
+        collections=[collection], bbox=aoi, datetime=f"{start}/{end}"
+    )
+    out = []
+    for it in search.items():
+        p = it.properties
+        created = p.get("created")
+        out.append(
+            {
+                "id": it.id,
+                "datetime": it.datetime,
+                "relative_orbit": p.get("sat:relative_orbit"),
+                "orbit_state": p.get("sat:orbit_state"),
+                "platform": p.get("platform"),
+                "bbox": tuple(it.bbox or ()),
+                "geometry": it.geometry,
+                "vv_href": it.assets["vv"].href if "vv" in it.assets else None,
+                "created": datetime.fromisoformat(created) if created else None,
+            }
+        )
+    return out
+
+
+def read_s1_window(
+    href: str, aoi: tuple[float, float, float, float], overview: int | None = None
+) -> dict[str, Any]:
+    """Read the AOI window of one RTC asset; report size, time and peak process memory."""
+    import time
+
+    import planetary_computer
+    import psutil
+    import rasterio
+    from rasterio.warp import transform_bounds
+    from rasterio.windows import from_bounds
+
+    start = time.perf_counter()
+    opts = {} if overview is None else {"overview_level": overview}
+    with rasterio.open(planetary_computer.sign(href), **opts) as src:
+        bounds = transform_bounds("EPSG:4326", src.crs, *aoi)
+        window = from_bounds(*bounds, transform=src.transform).round_offsets().round_lengths()
+        data = src.read(1, window=window, boundless=True, fill_value=src.nodata)
+        res = abs(src.transform.a)
+    info = psutil.Process().memory_info()
+    return {
+        "pixels": int(data.size),
+        "resolution_m": float(res),
+        "array_mb": round(data.nbytes / 1e6, 1),
+        "seconds": round(time.perf_counter() - start, 1),
+        "peak_rss_gb": round(getattr(info, "peak_wset", info.rss) / 1e9, 2),
+    }
+
+
 def _cells(row: str) -> list[str]:
     raw = re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, flags=re.S)
     return [htmlmod.unescape(re.sub(r"<[^>]+>", "", c)).replace("\xa0", " ").strip() for c in raw]

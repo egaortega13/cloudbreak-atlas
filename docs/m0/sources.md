@@ -44,3 +44,19 @@ Fixtures live under `tests/fixtures/<source>/`. Personal fields are stripped by 
 - `signature.bmkg.go.id` and `data.bmkg.go.id/DataMKG/MEWS/` are behind a Cloudflare challenge (403). Not usable.
 - **Licence:** free; BMKG must be credited.
 - **Fixtures:** `bmkg/cap_index.xml`, `bmkg/cap_alert_CJB20261218006.xml`.
+
+## Sentinel-1 over Jabodetabek — ✅ verified (revisit slower than the PRD assumed)
+Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-checked against CDSE STAC `sentinel-1-grd` (anonymous search; it rate-limits, so retry after 45 s), for 24 Jun – 19 Dec 2026. Coverage is computed per **pass**, merging the slices of one orbit on one date (`pass_coverage`).
+
+| Track | Direction | Passes | AOI coverage | Time (UTC) |
+|---|---|---|---|---|
+| 98 | ascending | 15 | 100 % | ~11:14 (18:14 WIB) |
+| 47 | descending | 5 | 100 % | ~22:33 (05:33 WIB) |
+| 149 | descending | 13 | 7 % (east edge) | ~22:25 |
+
+- **Platform:** only **Sentinel-1D** acquires over the AOI after the June 2026 reconfiguration. Sentinel-1A covered the same 3 tracks before that (Jan–Jun: 59 slices). There is no Sentinel-1C coverage here.
+- **Revisit of a full-AOI image: median 8 days, maximum 12 days** (20 passes). Counting any overlap, including the 7 % edge track: median 4 days.
+  - This is slower than PRD §6's "2–6 days", which strengthens the multi-source framing.
+- **Latency:** the CDSE `published` time minus acquisition time has a median of **3.6 h** and p90 of 6.3 h (53 products). The Planetary Computer had the same latest scene (15 Dec) as CDSE at check time. PC items carry no `created` field, so PC latency cannot be measured directly.
+- **Processing cost:** one VV slice read with `read_s1_window` (AOI window, overview 0 = **20 m**) gives 30.8 M px (123 MB float32) in ~2–2.5 min over home internet, with **peak RSS 0.47 GB**. It is well inside the laptop limits, and nothing is stored but the window.
+- **Licence:** Copernicus Sentinel data, free and open. The Planetary Computer RTC product is CC BY 4.0.

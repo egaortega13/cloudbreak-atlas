@@ -59,3 +59,25 @@ def aoi_coverage(bbox: BBox, aoi: BBox) -> float:
     if w <= 0 or h <= 0:
         return 0.0
     return (w * h) / ((aoi[2] - aoi[0]) * (aoi[3] - aoi[1]))
+
+
+Ring = list[tuple[float, float]]
+
+
+def _inside(x: float, y: float, ring: Ring) -> bool:
+    inside = False
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:], strict=False):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
+    return inside
+
+
+def pass_coverage(rings: list[Ring], aoi: BBox, n: int = 50) -> float:
+    """Fraction of the AOI inside any footprint of one pass (sampled on an n x n grid)."""
+    dx, dy = (aoi[2] - aoi[0]) / n, (aoi[3] - aoi[1]) / n
+    hits = sum(
+        any(_inside(aoi[0] + (i + 0.5) * dx, aoi[1] + (j + 0.5) * dy, r) for r in rings)
+        for i in range(n)
+        for j in range(n)
+    )
+    return hits / (n * n)
