@@ -21,6 +21,7 @@ m0 = [
     "rioxarray",
     "geopandas",
     "psutil",
+    "matplotlib",
     "jupyter",
     "nbconvert",
 ]

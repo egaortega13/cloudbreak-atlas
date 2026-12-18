@@ -1,7 +1,7 @@
 # PRD — Banjir Lens Jabodetabek (working name)
 
-> Single source of truth for this project. Update it when a decision changes, and record the change in the [Decision log](#13-decision-log).
-> Status: **Approved plan, pre-M0** · Last updated: 2026-12-19
+> Single source of truth for this project. Update it when a decision changes, and record the change in the [Decision log](#15-decision-log).
+> Status: **M0 complete, M1 next** · Last updated: 2026-12-19
 
 ---
 
@@ -75,12 +75,13 @@ The dashboard answers these questions:
 ## 6. Feasibility: satellite flood detection over Jabodetabek
 | Factor | Reality | Consequence |
 |---|---|---|
-| Revisit | Sentinel-1C + 1D (6-day repeat per track since June 2026; S1A retired 29 Jun 2026). Effective revisit over the AOI is estimated at 2–6 days. **M0 measures this.** | Most flood peaks (1–3 days) fall between passes. Satellite data confirms; it is not the real-time signal. |
+| Revisit | **Measured in M0 (24 Jun–19 Dec 2026):** only **Sentinel-1D** images the AOI (S1A retired 29 Jun 2026; no S1C coverage here), on 3 tracks: ascending 98 at ~18:14 WIB (full AOI), descending 47 at ~05:33 WIB (full AOI), and descending 149 (7 % edge). **A full-AOI image arrives every 8 days at the median, 12 at most.** | Most flood peaks (1–3 days) fall between passes. Satellite data confirms; it is not the real-time signal. |
 | Dense urban areas | Double-bounce raises backscatter in flooded streets, so low-backscatter thresholding misses urban floods. | Built-up areas are labelled **"low satellite detectability"**. InSAR-coherence urban detection is a stretch goal. |
 | Open and peri-urban areas | Change detection works well (north Bekasi and Tangerang, riverbanks). | This is where the SAR mask is trusted. |
 | Paddies and fishponds | Seasonally flooded and easily confused with floods. | ESA WorldCover cropland flag plus a same-season reference. |
 | Cloud cover | Rainy-season cloud blocks optical sensors. | Radar only. Optical imagery is not used for detection. |
-| Latency | GFM ~5–8 h after acquisition; Planetary Computer RTC hours to days. | Every satellite layer shows "last image: X h ago". |
+| Latency | GRD on CDSE: median **3.6 h** after acquisition (p90 6.3 h, measured). GFM ~5–8 h (stated by provider; not yet tested). | Every satellite layer shows "last image: X h ago". |
+| Processing cost | One VV slice over the AOI at 20 m: 30.8 M px, ~2 min download, **0.47 GB peak RAM** (measured). | Fits the laptop easily; only AOI windows are stored. |
 
 **How we communicate uncertainty**
 - Each kelurahan status comes with a **confidence** (High, Medium or Low), based on:
@@ -93,24 +94,31 @@ The dashboard answers these questions:
 - If no satellite image exists for the selected time, the map says **"Tidak ada citra satelit baru / No new satellite image"** and shows a hatched pattern, not blank.
 
 ## 7. Data sources
-M0 live-tests every row and updates this table with verified endpoints, latency and licence.
+Verified live in M0 (2026-12-19). Endpoints, field names and fixtures: [docs/m0/sources.md](docs/m0/sources.md). Live checks: `uv run pytest -m live tests/live`. Run log: [notebooks/m0_feasibility.ipynb](notebooks/m0_feasibility.ipynb).
+Status: ✅ verified · ⚠ works with a caveat · ⛔ blocked (needs an account; deferred to M1).
 
-| Source | Provides | Resolution / frequency / latency | Access | Licence | Role |
-|---|---|---|---|---|---|
-| **Copernicus GFM** (CEMS Global Flood Monitoring) | Sentinel-1 flood extent, 3-algorithm ensemble; archive 2015– | 20 m; each S1 pass; ~5–8 h | REST API `api.gfm.eodc.eu`, WMS-T | Copernicus free & open | MVP satellite layer; benchmark for our own SAR method |
-| **Sentinel-1 RTC** (Microsoft Planetary Computer) | Terrain-corrected backscatter VV/VH | 10 m; S1C+S1D; hours–days | STAC + COG windowed reads | CC BY 4.0 | Input to our own change detection (M2). Fallback: CDSE openEO (free credits) |
-| **GSMaP NRT** (JAXA) | Satellite rainfall | 0.1°; hourly; ~4 h | FTP after free registration | Free, attribution | Rain 3 h / 24 h per kelurahan |
-| **BMKG** | 3-day forecast per kelurahan (3-hourly); CAP early warnings | Kelurahan; 2×/day; CAP as issued | JSON (`api.bmkg.go.id` / `data.bmkg.go.id`) | Free; BMKG must be credited | Forecast context and warning evidence |
-| **PetaBencana.id** | Crowd flood reports (with depth); Jakarta flood gauges | Point; real time | Open API | CC BY-NC 4.0, attribution | Confirmation evidence; validation truth; gauge fallback |
-| **BPBD DKI water level** | Floodgate levels and official siaga (Katulampa, Depok, Manggarai, …) | ~hourly | Scrape `bpbd.jakarta.go.id/waterlevel` | **Unclear: flagged** | Upstream gauge evidence |
-| **FABDEM** | Bare-earth DEM (buildings and trees removed) | 30 m; static | Tile download | CC BY-NC-SA 4.0 | HAND, low-lying susceptibility |
-| **JRC Global Surface Water** | Permanent and seasonal water occurrence | 30 m; static | COG | CC BY 4.0 | Permanent-water mask |
-| **ESA WorldCover** | Land cover (built-up, cropland, …) | 10 m; static | COG | CC BY 4.0 | Built-up → "not assessed"; cropland flag |
-| **WorldPop** | Population | 100 m; yearly | Download | CC BY 4.0 | Exposure (people in flagged kelurahan) |
-| **Admin boundaries (adm4)** | Desa/kelurahan polygons + Kemendagri codes | Static | HDX COD-AB / BIG | **Verify in M0** | Spatial unit; join key to BMKG `adm4` |
-| **Protomaps basemap** | OSM vector basemap (dark, desaturated) | Static | Self-hosted PMTiles extract | ODbL | "Map" basemap |
-| **EOX Sentinel-2 cloudless** | Cloud-free mosaic | Yearly | WMTS | CC BY-NC-SA 4.0 (2017+) | "Satellite" basemap |
-| **Validation truth** | PetaBencana archive, BPBD RT/RW flood lists, BNPB DIBI, GFM archive | Event-level | API / PDF / news | Mixed | Validation only |
+| Source | Provides | Resolution / frequency / latency (measured) | Access (verified) | Licence | Role | Status |
+|---|---|---|---|---|---|---|
+| **Copernicus GFM** | Sentinel-1 flood extent, 3-algorithm ensemble; archive 2015– | 20 m; each S1 pass; ~5–8 h (provider figure) | REST API `api.gfm.eodc.eu/v2`, account | Copernicus free & open | MVP satellite layer; benchmark for our own SAR method | ⛔ |
+| **Sentinel-1 RTC** (Planetary Computer) | Terrain-corrected backscatter VV/VH | 10 m (20 m overview); **S1D only, full-AOI every 8 d median / 12 d max**; same latest scene as CDSE | STAC `planetarycomputer.microsoft.com/api/stac/v1`, collection `sentinel-1-rtc`; signed COG windowed reads | CC BY 4.0 | Input to our own SAR method (M2). Cross-check / fallback: CDSE STAC `sentinel-1-grd` (anonymous, rate-limited; GRD published median 3.6 h after acquisition) | ✅ |
+| **GSMaP NRT** (JAXA) | Satellite rainfall | 0.1°; hourly; ~4 h (provider figure) | FTP after free registration | Free, attribution | Rain 3 h / 24 h per kelurahan | ⛔ |
+| **BMKG forecast** | 3-day weather category per kelurahan, 3-hourly | 18 steps; issued 2×/day; **no rainfall amount** | JSON `www.bmkg.go.id/publik/cuaca/{adm4}` (Kemendagri code; the old `api.bmkg.go.id` URL redirects here) | Free; BMKG must be credited | **Context only**, never a rain input | ✅ |
+| **BMKG nowcast (CAP)** | Heavy-rain / thunderstorm warnings with polygons | As issued, valid ~2 h | RSS `www.bmkg.go.id/alerts/nowcast/id` → CAP 1.2 XML per alert (`<polygon>` as "lat,lon …", times `+07:00`) | Free; BMKG must be credited | Warning evidence (spatial match to kelurahan) | ✅ |
+| **PetaBencana.id reports** | Crowd flood reports with depth (cm) | Point; real time; sparse (3 in ID-JK over 7 days in Dec 2026) | `data.petabencana.id/reports?admin=&disaster=flood&timeperiod=&geoformat=geojson`; `/reports/archive` for history (28 reports for the Mar 2025 Bekasi flood) | CC BY-NC 4.0, attribution | Confirmation evidence; validation truth | ✅ |
+| **BPBD DKI water level** | Levels (cm) at 12 floodgates and river posts (Katulampa, Depok, Manggarai, …), weather code | Hourly, WIB | HTML table `bpbd.jakarta.go.id/waterlevel` (parsed by `parse_bpbd_levels`); **no siaga on the page**, so siaga comes from official per-post thresholds | No terms published; **use approved with credit to BPBD DKI Jakarta / Dinas SDA** | **Primary** upstream gauge evidence | ✅ |
+| **PetaBencana.id flood gauges** | Gauge levels | — | `/floodgauges` returns **0 features** | CC BY-NC 4.0 | Fallback only, if the feed returns | ⚠ |
+| **PetaBencana.id flooded areas** | RT polygons with BPBD-entered flood state (1–4) | Live feed inactive (last update 2024-09-27); archive: **518 areas for 1–4 Jan 2020**, none for 2025/2026 | `/floods`, `/floods/archive` | CC BY-NC 4.0, attribution | Validation truth for the 2020 event | ⚠ |
+| **FABDEM v1.2** | Bare-earth DEM (buildings and trees removed) | 30 m; static | `data.bris.ac.uk/…/S10E100-N00E110_FABDEM_V1-2.zip` (679 MB; keep the AOI tiles) | CC BY-NC-SA 4.0 | HAND, low-lying susceptibility | ✅ |
+| **JRC Global Surface Water v1.4** | Water occurrence 1984–2021 | 30 m; static | `storage.googleapis.com/global-surface-water/downloads2021/occurrence/occurrence_100E_0Nv1_4_2021.tif` (52 MB) | CC BY 4.0 | Permanent-water mask | ✅ |
+| **ESA WorldCover 2021 v200** | Land cover (built-up, cropland, …) | 10 m; static | S3 tiles `…_S06E105_Map.tif`, `…_S09E105_Map.tif` (36 MB each) | CC BY 4.0 | Built-up → "not assessed"; cropland flag | ✅ |
+| **WorldPop 2025** (constrained) | Population | 100 m; yearly | `data.worldpop.org/…/idn_pop_2025_CN_100m_R2025A_v1.tif` (169 MB, clip to the AOI) | CC BY 4.0 | Exposure (people in flagged kelurahan) | ✅ |
+| **Admin boundaries (adm4)** | 1,505 desa/kelurahan polygons in scope | Static (HDX update 2026-12-18) | HDX COD-AB `idn_admin_boundaries.gdb.zip`, layer `idn_admin4`. **BPS codes**, crosswalked by name to Kemendagri codes (95.1 % unique match; 5/5 matched codes return BMKG data) | CC BY-IGO | Spatial unit | ✅ |
+| **Kemendagri code list** | Official adm4 codes and names (Kepmendagri 300.2.2-2138/2025) | Static | `cahyadsn/wilayah` `db/wilayah.sql` | MIT | Join key to BMKG and PetaBencana | ✅ |
+| **Protomaps basemap** | OSM vector basemap (dark, desaturated) | Daily planet builds (latest `20261218.pmtiles`) | `pmtiles extract` to the AOI (size measured in M1) | ODbL | "Map" basemap | ✅ |
+| **EOX Sentinel-2 cloudless** | Cloud-free mosaic | Yearly (latest layer `s2cloudless-2025_3857`) | WMTS `tiles.maps.eox.at/wmts/1.0.0` | CC BY-NC-SA 4.0 | "Satellite" basemap | ✅ |
+| **Validation truth** | PetaBencana `reports/archive` + `floods/archive`, BPBD RT/RW lists, BNPB DIBI, GFM archive | Event-level | API / PDF / news | Mixed | Validation only | ⚠ 2025/2026 events rely on reports and news lists |
+
+**Tiling:** pyogrio's bundled GDAL 3.12 writes PMTiles directly, so no Docker or tippecanoe is needed for vector tiles.
 
 Paid or proprietary items: **none required.** An optional custom domain (~IDR 15K/yr for `.my.id`) is the only possible cost.
 
@@ -165,14 +173,21 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
    - cropland → **flagged** (possible paddy).
 4. Output: a 20 m flood mask (COG) plus a flood fraction per kelurahan.
 5. Copernicus GFM runs in parallel as an independent benchmark.
+6. **Machine learning is allowed** (user decision, 2026-12-19), and the best algorithm is chosen on evidence. M2 compares, on the §9.4 validation events:
+   - (a) the log-ratio + Otsu baseline above;
+   - (b) a **U-Net (ResNet-34 encoder) trained on Sen1Floods11** Sentinel-1 VV/VH chips (open, CC BY 4.0), with the pre-event reference as an extra input. It fits the RTX 3060 6 GB at 512 px tiles.
+   - (c) GFM.
+
+   Whichever scores best on CSI/F1 in open areas becomes the v1 SAR mask, and the choice is recorded in the decision log. Urban areas stay "low detectability" whichever wins: no S1 intensity model reliably sees street-level water.
 
 ### 9.2 Evidence per kelurahan-hour
 | Evidence | Source | Window |
 |---|---|---|
 | Rain accumulation | GSMaP NRT | 3 h, 24 h |
 | Active weather warning | BMKG CAP | current |
-| Upstream gauge siaga level | BPBD / PetaBencana gauges | latest reading |
+| Upstream gauge siaga level | BPBD DKI water level (siaga from official per-post thresholds); PetaBencana gauges only if that feed returns | latest reading |
 | Crowd flood reports | PetaBencana | last 6 h |
+| (context, not evidence) | BMKG kelurahan forecast: weather category only, no rain amount | next 24 h |
 | SAR flood fraction | Own mask + GFM | pass within 24 h |
 | Susceptibility (static) | HAND, historical flood frequency | — |
 
@@ -191,7 +206,7 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 ### 9.4 Validation
 - **Events:** 1 Jan 2020 (Jabodetabek), 20 Feb 2021, 4 Mar 2025 (Bekasi), Jan 2026 (Jakarta).
 - **Metrics:**
-  - kelurahan-level hit rate, precision and false-alarm rate against BPBD RT/RW lists and PetaBencana reports;
+  - kelurahan-level hit rate, precision and false-alarm rate against BPBD RT/RW lists and PetaBencana reports. **Truth per event:** 2020 uses PetaBencana `floods/archive` (518 BPBD-entered RT areas) plus reports. 2021/2025/2026 use `reports/archive` plus BPBD/news RT lists, because the BPBD area feed is inactive after ~2022.
   - CSI and F1 of the SAR mask against GFM in open areas;
   - lead time of "Waspada hujan" before the first report.
 - **Output:** `docs/validation/` (report plus metrics table) and the dashboard's Method tab.
@@ -305,20 +320,22 @@ docs/                       method.md, validation/, adr/
 ## 12. Milestones
 | # | Milestone | Contents | Done when |
 |---|---|---|---|
-| M0 | Feasibility spike (~1 week) | Live-test every source in §7; measure the actual 2026 Sentinel-1 revisit over the AOI; confirm licences (BPBD feed, boundaries); check that adm4 codes match BMKG | A notebook is committed, and §7 is updated with verified endpoints, latency and licences |
-| M1 | MVP | Repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
-| M2 | Own SAR method + validation | Airflow docker-compose stack; v1 change detection; backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
+| M0 ✅ (2026-12-19) | Feasibility spike | Live-test every source in §7; measure the actual 2026 Sentinel-1 revisit over the AOI; confirm licences (BPBD feed, boundaries); check that adm4 codes match BMKG | A notebook is committed, and §7 is updated with verified endpoints, latency and licences. **Met:** `notebooks/m0_feasibility.ipynb`; §7 verified, with GSMaP, GFM and R2 blocked pending accounts (deferred to M1 by the user) |
+| M1 | MVP | **First:** create GSMaP, GFM and R2 accounts and verify them (M0 deferral); BPS→Kemendagri crosswalk to ≥ 99 % (fuzzy match + reviewed override CSV); measure the basemap extract. Then: repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
+| M2 | Own SAR method + validation | Airflow docker-compose stack; v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by validation (§9.1 step 6); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
 | M3 | Full dashboard | AOI draw, right-rail charts, scrubber, linked highlighting, History and Compare tabs, tablet and mobile layouts | Playwright passes at 375 / 820 / 1440 px, and the impeccable critique fixes are applied |
 | M4 | Launch polish | Architecture diagram, ADRs, data-quality badge, LinkedIn-ready README with GIF | An outside reader runs `docker compose up` and reproduces one event backfill from the README alone |
-| Stretch | — | Urban InSAR-coherence detection; U-Net on Sen1Floods11 (RTX 3060); 3D pitch/hillshade toggle; Telegram alert bot | Only started after M4 |
+| Stretch | — | Urban InSAR-coherence detection; 3D pitch/hillshade toggle; Telegram alert bot | Only started after M4 |
 
 ## 13. Risks and trade-offs
 | Risk | Mitigation |
 |---|---|
 | GitHub Actions disables scheduled jobs after 60 days without repo activity; cron runs start 5–30 min late | Keepalive step; hourly cadence tolerates the delay |
-| The scraped BPBD feed changes or its licence is unclear | Parser test with a saved fixture; PetaBencana gauges as fallback; shown as "stale", never hidden |
+| The BPBD page changes layout, or BPBD objects to its use (no published terms; use approved by the user with credit) | Parser test with a saved fixture; credit BPBD DKI Jakarta / Dinas SDA; stop on request; shown as "stale", never hidden |
 | Planetary Computer access or latency changes | CDSE openEO fallback; GFM always covers the satellite layer |
 | GSMaP NRT files are deleted after ~3 days | Ingest hourly; keep our own bronze copy clipped to the AOI |
+| Satellite revisit is only every 8 days at the median, from a single satellite (S1D) | Satellite stays confirmation, not the live signal; a S1D outage means no new images, shown explicitly |
+| HDX boundaries use BPS codes and the crosswalk by name is imperfect (95.1 % in M0) | Fuzzy match + reviewed override CSV in M1; unmatched kelurahan are still shown but get no BMKG forecast |
 | Non-commercial licences (PetaBencana, FABDEM, EOX) | Fine for a non-commercial portfolio; licence table in the README |
 | The site is mistaken for an official warning | Own status vocabulary; persistent disclaimer; links to BPBD and BMKG |
 | Laptop RAM and disk limits | Windowed processing; 8 GB Docker cap; retention task; disk-budget check in the `static_layers` DAG |
@@ -327,21 +344,31 @@ docs/                       method.md, validation/, adr/
 
 **Trade-offs accepted**
 - Airflow does not run 24/7 in public. GitHub Actions does the always-on part and calls the same CLI. The README states this honestly.
-- Rule-based status, not ML: explainable and easy to validate, but less adaptive.
+- Rule-based status for the evidence combination (explainable, easy to validate). ML is allowed for the SAR flood mask, where the best algorithm wins on validation (§9.1).
 - The kelurahan is the spatial unit: readable for the public, but coarse for small local floods.
 
 ## 14. Open questions
 - Final project name and an optional custom domain (otherwise the free `*.pages.dev`).
-- Boundary dataset licence, and whether its adm4 codes match BMKG's `adm4` codes (M0).
-- The exact BMKG endpoint (`api.bmkg.go.id/publik/prakiraan-cuaca` or `bmkg.go.id/publik/cuaca`) (M0).
-- GFM API authentication and rate limits (M0).
+- GFM API authentication and rate limits (M1, needs an account).
+- GSMaP NRT FTP path and real latency (M1, needs registration); NASA IMERG Early as the fallback if registration stalls.
+- R2 URL scheme for DuckDB writes (`r2://` vs `s3://` with endpoint) (M1, needs an account).
+- Size of the Jabodetabek Protomaps extract (M1).
+- Official siaga thresholds per BPBD post, needed because the page shows only levels (M1).
 
 ## 15. Decision log
 | Date | Decision | Reason |
 |---|---|---|
-| 2026-12-19 | Multi-source monitor; satellite confirms and archives | S1 revisit (2–6 d) is longer than typical flood duration (1–3 d); urban double bounce |
+| 2026-12-19 | Multi-source monitor; satellite confirms and archives | S1 revisit (measured in M0: 8 d median, 12 d max) is longer than typical flood duration (1–3 d); urban double bounce |
 | 2026-12-19 | GitHub Actions for always-on runs; Airflow on the laptop for full, backfill and heavy runs | IDR 0 cost; laptop not always on |
 | 2026-12-19 | Bilingual, Bahasa Indonesia default | Residents are the main public audience; recruiters need English |
 | 2026-12-19 | APEX dropped; Ponytail + ruff/mypy/ESLint/Prettier/sqlfluff | APEX could not be identified |
 | 2026-12-19 | DuckDB + dbt lakehouse instead of PostGIS | No always-on server available |
 | 2026-12-19 | 2D-only centre map; tabs Now / History / Compare / Method | Flat terrain; public clarity; research credibility |
+| 2026-12-19 | M0: BPBD DKI water level is the primary gauge source, used with credit to BPBD DKI Jakarta / Dinas SDA | PetaBencana gauge feed is empty; BPBD publishes no terms; user approved use with credit |
+| 2026-12-19 | M0: §6 revisit corrected from 2–6 d (assumed) to 8 d median / 12 d max (measured) | Only Sentinel-1D covers the AOI after June 2026 |
+| 2026-12-19 | M0: PetaBencana flooded areas (`floods`, `floods/archive`) added as a source | 2020 archive gives 518 BPBD-entered flooded areas for validation; live feed inactive since 2024 |
+| 2026-12-19 | M0: BMKG kelurahan forecast is context only | It has no rainfall amount, only a weather category |
+| 2026-12-19 | M0: HDX COD-AB (BPS codes) + name crosswalk to Kemendagri codes (cahyadsn/wilayah, MIT) | HDX has the best open adm4 polygons, but BMKG and PetaBencana use Kemendagri codes; M0 match 95.1 %, 0 duplicates |
+| 2026-12-19 | M0: GSMaP, GFM and R2 verification deferred to the start of M1 | Accounts not created yet (user decision) |
+| 2026-12-19 | Machine learning allowed for the SAR flood mask; the best of Otsu baseline / U-Net (Sen1Floods11) / GFM is chosen by validation in M2 | User decision; choose on evidence, not by assumption |
+| 2026-12-19 | Vector tiles via pyogrio's bundled GDAL (PMTiles driver) instead of tippecanoe/Docker | Verified in M0; no extra tool needed |
