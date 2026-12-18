@@ -1,0 +1,71 @@
+"""DuckDB access to the lake: bronze partitions and ingest run records."""
+
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
+
+import duckdb
+import pandas as pd
+
+from floodlens.settings import Settings
+
+
+def connect(settings: Settings) -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect()
+    con.install_extension("spatial")
+    con.load_extension("spatial")
+    con.install_extension("httpfs")
+    con.load_extension("httpfs")
+    keys = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")
+    if all(os.environ.get(k) for k in keys):
+        account, key_id, secret = (os.environ[k] for k in keys)
+        con.execute(
+            "CREATE OR REPLACE SECRET r2 (TYPE r2, KEY_ID ?, SECRET ?, ACCOUNT_ID ?)",
+            [key_id, secret, account],
+        )
+    return con
+
+
+def _partition(settings: Settings) -> str:
+    return f"run_ts={settings.run_ts:%Y%m%dT%H}"
+
+
+def _copy(con: duckdb.DuckDBPyConnection, df: pd.DataFrame, path: str) -> str:
+    if "://" not in path:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    con.register("_df", df)
+    try:
+        con.execute(f"COPY (SELECT * FROM _df) TO '{path}' (FORMAT parquet)")
+    finally:
+        con.unregister("_df")
+    return path
+
+
+def write_bronze(
+    con: duckdb.DuckDBPyConnection, settings: Settings, table: str, df: pd.DataFrame
+) -> str:
+    """Write (overwrite) this run's bronze partition for a table; re-runs are idempotent."""
+    path = f"{settings.lake_root}/bronze/{table}/{_partition(settings)}/part.parquet"
+    return _copy(con, df, path)
+
+
+def write_run(
+    con: duckdb.DuckDBPyConnection,
+    settings: Settings,
+    source: str,
+    status: Literal["ok", "failed"],
+    rows: int,
+    error: str | None,
+) -> None:
+    record = pd.DataFrame(
+        {
+            "status": [status],
+            "rows": [rows],
+            "error": [error],
+            "run_at": [settings.run_ts],
+            "finished_at": [datetime.now(UTC)],
+        }
+    )
+    path = f"{settings.lake_root}/bronze/_runs/source={source}/{_partition(settings)}/part.parquet"
+    _copy(con, record, path)

@@ -1,0 +1,27 @@
+# Method v0 (M1 MVP): evidence without susceptibility, own SAR or gauge-to-kelurahan mapping.
+# Every threshold carries the reason it has this value. See PRD §9.
+
+rain_3h_watch_mm:
+  value: 30
+  reason: ~10 mm/h sustained for 3 h; BMKG classes 10-20 mm/h as "hujan lebat" (heavy).
+rain_24h_watch_mm:
+  value: 100
+  reason: BMKG daily class "sangat lebat" (very heavy) starts at 100 mm/day.
+gfm_flag_fraction:
+  value: 0.05
+  reason: At least 5 % of the observed kelurahan area flooded; below that is mostly speckle.
+gfm_flag_min_m2:
+  value: 10000
+  reason: At least 1 ha flooded, so small kelurahan are not flagged by a few pixels.
+gfm_max_age_hours:
+  value: 24
+  reason: A satellite pass older than a day no longer describes "now" for floods that drain in 1-3 days.
+reports_window_hours:
+  value: 6
+  reason: Crowd reports describe current conditions for a few hours.
+reports_confirm_min:
+  value: 3
+  reason: Three separate citizen reports in one kelurahan within the window count as confirmation.
+depth_tiers_cm:
+  value: [30, 70]
+  reason: Report badge tiers; ~30 cm is ankle-to-knee depth, ~70 cm stops most vehicles.

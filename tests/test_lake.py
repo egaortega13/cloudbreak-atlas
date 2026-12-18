@@ -1,0 +1,38 @@
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from floodlens.lake import connect, write_bronze, write_run
+from floodlens.settings import Settings, load_settings
+
+
+def test_write_bronze_is_idempotent(settings: Settings) -> None:
+    con = connect(settings)
+    df = pd.DataFrame({"a": [1, 2]})
+    write_bronze(con, settings, "x", df)
+    path = write_bronze(con, settings, "x", df)
+    assert path.endswith("bronze/x/run_ts=20260123T05/part.parquet")
+    glob = f"{settings.lake_root}/bronze/x/**/*.parquet"
+    n = con.execute(f"select count(*) from read_parquet('{glob}')").fetchone()
+    assert n == (2,)
+
+
+def test_run_ts_is_floored_utc() -> None:
+    local = datetime(2026, 1, 23, 12, 47, tzinfo=ZoneInfo("Asia/Jakarta"))
+    assert load_settings(local).run_ts == datetime(2026, 1, 23, 5, tzinfo=UTC)
+
+
+def test_write_run_records_failure(settings: Settings) -> None:
+    con = connect(settings)
+    write_run(con, settings, "petabencana_reports", "failed", 0, "boom")
+    row = con.execute(
+        f"select status, error, rows from read_parquet("
+        f"'{settings.lake_root}/bronze/_runs/**/*.parquet', hive_partitioning = true)"
+    ).fetchone()
+    assert row == ("failed", "boom", 0)
+
+
+def test_settings_loads_method_v0(settings: Settings) -> None:
+    assert settings.method_version == "v0"
+    assert settings.method["rain_3h_watch_mm"] == 30
