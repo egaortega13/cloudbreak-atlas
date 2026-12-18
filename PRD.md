@@ -108,7 +108,7 @@ Status: ✅ verified · ⚠ works with a caveat · ⛔ blocked (needs an account
 | **BMKG forecast** | 3-day weather category per kelurahan, 3-hourly | 18 steps; issued 2×/day; **no rainfall amount** | JSON `www.bmkg.go.id/publik/cuaca/{adm4}` (Kemendagri code; the old `api.bmkg.go.id` URL redirects here) | Free; BMKG must be credited | **Context only**, never a rain input | ✅ |
 | **BMKG nowcast (CAP)** | Heavy-rain / thunderstorm warnings with polygons | As issued, valid ~2 h | RSS `www.bmkg.go.id/alerts/nowcast/id` → CAP 1.2 XML per alert (`<polygon>` as "lat,lon …", times `+07:00`) | Free; BMKG must be credited | Warning evidence (spatial match to kelurahan) | ✅ |
 | **PetaBencana.id reports** | Crowd flood reports with depth (cm) | Point; real time; sparse (3 in ID-JK over 7 days in Dec 2026) | `data.petabencana.id/reports?admin=&disaster=flood&timeperiod=&geoformat=geojson`; `/reports/archive` for history (28 reports for the Mar 2025 Bekasi flood) | CC BY-NC 4.0, attribution | Confirmation evidence; validation truth | ✅ |
-| **BPBD DKI water level** | Levels (cm) at 12 floodgates and river posts (Katulampa, Depok, Manggarai, …), weather code | Hourly, WIB | HTML table `bpbd.jakarta.go.id/waterlevel` (parsed by `parse_bpbd_levels`); **no siaga on the page**, so siaga comes from official per-post thresholds | No terms published; **use approved with credit to BPBD DKI Jakarta / Dinas SDA** | **Primary** upstream gauge evidence | ✅ |
+| **BPBD DKI water level** | Levels (cm) at 12 floodgates and river posts (Katulampa, Depok, Manggarai, …), weather code | Hourly, WIB | HTML table `bpbd.jakarta.go.id/waterlevel` (parsed by `parse_bpbd_levels`); siaga is BPBD's own status per reading (cell class `siaga1`–`siaga4`, matching the page legend); post coordinates from OSM in `config/gauges.yaml` | No terms published; **use approved with credit to BPBD DKI Jakarta / Dinas SDA** | **Primary** upstream gauge evidence | ✅ |
 | **PetaBencana.id flood gauges** | Gauge levels | — | `/floodgauges` returns **0 features** | CC BY-NC 4.0 | Fallback only, if the feed returns | ⚠ |
 | **PetaBencana.id flooded areas** | RT polygons with BPBD-entered flood state (1–4) | Live feed inactive (last update 2024-09-27); archive: **518 areas for 1–4 Jan 2020**, none for 2025/2026 | `/floods`, `/floods/archive` | CC BY-NC 4.0, attribution | Validation truth for the 2020 event | ⚠ |
 | **FABDEM v1.2** | Bare-earth DEM (buildings and trees removed) | 30 m; static | `data.bris.ac.uk/…/S10E100-N00E110_FABDEM_V1-2.zip` (679 MB; keep the AOI tiles) | CC BY-NC-SA 4.0 | HAND, low-lying susceptibility | ✅ |
@@ -189,7 +189,7 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 |---|---|---|
 | Rain accumulation | NASA IMERG Early (via the rainfall adapter) | 3 h, 24 h |
 | Active weather warning | BMKG CAP | current |
-| Upstream gauge siaga level | BPBD DKI water level (siaga from official per-post thresholds); PetaBencana gauges only if that feed returns | latest reading |
+| Upstream gauge siaga level | BPBD DKI water level (siaga as published by BPBD per reading); PetaBencana gauges only if that feed returns | latest reading |
 | Crowd flood reports | PetaBencana | last 6 h |
 | (context, not evidence) | BMKG kelurahan forecast: weather category only, no rain amount | next 24 h |
 | SAR flood fraction | Own mask + GFM | pass within 24 h |
@@ -265,7 +265,7 @@ This changes the original four tabs. "Overview" and "Real-Time" were merged beca
   - a floating legend with per-layer timestamps;
   - the AOI as a dashed cyan outline with corner handles labelled A–B–C–D. The AOI is drawn by the user or picked from kota/kecamatan; the default is all of Jabodetabek.
 - **Right rail:**
-  - a multi-series chart for the AOI (hourly rain bars plus gauge level lines with siaga reference lines);
+  - a multi-series chart for the AOI (hourly rain bars plus gauge level lines coloured by BPBD's siaga per reading);
   - a second block with pill tabs `Affected area | Rain / Gauges` and a `Filter by` dropdown (kota, source);
   - the timeline scrubber at the bottom, stepping hourly through 7 days (Now) or through event days (History), with ticks at satellite passes.
 - **Interaction:**
@@ -359,7 +359,6 @@ docs/                       method.md, validation/, adr/
 - IMERG Early: OPeNDAP AOI subset vs. full-granule HDF5 download (M1 Task 10, needs the Earthdata token).
 - Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
 - R2 URL scheme for DuckDB writes (`r2://` vs `s3://` with endpoint) (M1, needs an account).
-- Official siaga thresholds per BPBD post, needed because the page shows only levels (M1).
 
 ## 15. Decision log
 | Date | Decision | Reason |
@@ -379,4 +378,5 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | Machine learning allowed for the SAR flood mask; the best of Otsu baseline / U-Net (Sen1Floods11) / GFM is chosen by validation in M2 | User decision; choose on evidence, not by assumption |
 | 2026-12-19 | GSMaP dropped; NASA IMERG Early is the primary rain source | JAXA suspended the GSMaP sites and FTP on 2026-11-18 (unauthorized access, no restart date); JAXA Earth API GSMaP is not near real time and stopped on 2026-11-15; IMERG Early measured live at 4.6 h median latency |
 | 2026-12-19 | Rainfall behind a single adapter (`floodlens.ingest.rain`) with one bronze schema and a provider switch in config | One provider already failed without notice; switching must not touch dbt or the web app |
+| 2026-12-19 | M1: gauge siaga taken from the BPBD page itself, not from a threshold table | M0 read only the cell text; each reading's cell carries class `siaga1`–`siaga4`, explained by the page legend. Using the source's own status follows §9 ("as reported by the source") and needs no threshold guesses |
 | 2026-12-19 | Vector tiles via pyogrio's bundled GDAL (PMTiles driver) instead of tippecanoe/Docker | Verified in M0; no extra tool needed |

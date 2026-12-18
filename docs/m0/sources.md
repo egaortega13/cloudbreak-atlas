@@ -23,7 +23,7 @@ Fixtures live under `tests/fixtures/<source>/`. Personal fields are stripped by 
 - **Endpoint:** `GET https://bpbd.jakarta.go.id/waterlevel` is server-rendered HTML; the table is parsed by `parse_bpbd_levels`.
 - **Content:** 12 posts: Bendung Katulampa, Pos Depok, Manggarai BKB, PA. Karet, Pos Krukut Hulu, Pos Pesanggrahan, Pos Angke Hulu, Waduk Pluit, Pasar Ikan - Laut, Pos Cipinang Hulu, Pos Sunter Hulu, Pulo Gadung.
   - Each post has a level in cm (can be negative, for example Waduk Pluit −185) and a weather code: M, T or MT. The time column is WIB `HH:MM`.
-  - There is **no siaga level on the page**. Siaga would come from the official per-post thresholds, as a static table.
+  - ~~There is no siaga level on the page.~~ **Corrected in M1:** each reading's `<td>` has class `siaga1`…`siaga4`, and the page legend (`panlegend`) maps them to Siaga I–IV. `parse_bpbd_levels` returns it as `siaga`. Columns are newest-first (e.g. `02:00, 01:00, 00:00`).
   - A date picker (`tgl`) suggests history per date. Not tested yet.
 - **Auth:** none.
 - **Licence / terms:** none found on the page. **Needs a decision from the user.**

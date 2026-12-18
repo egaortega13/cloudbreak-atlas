@@ -133,7 +133,9 @@ def _cells(row: str) -> list[str]:
 
 
 def parse_bpbd_levels(page: str) -> list[dict[str, Any]]:
-    """Rows of the BPBD 'Pintu Air' table: post, time (WIB, HH:MM), level_cm, weather code."""
+    """Newest reading per BPBD 'Pintu Air' row: post, time (WIB, HH:MM), level_cm, weather code
+    and siaga (BPBD's own status, CSS class siaga1..4 per the page legend). Columns are
+    newest-first."""
     out: list[dict[str, Any]] = []
     time: str | None = None
     for row in re.findall(r"<tr.*?</tr>", page, flags=re.S):
@@ -146,6 +148,8 @@ def parse_bpbd_levels(page: str) -> list[dict[str, Any]]:
         if time is None:
             continue
         m = re.match(r"(-?\d+)\s*cm\s*\(([A-Z]+)\)", cells[1])
+        attrs = re.findall(r"<t[dh]([^>]*)>", row)
+        siaga = re.search(r"\bsiaga([1-4])\b", attrs[1]) if len(attrs) > 1 else None
         if m is None and cells[1] not in {"-", ""}:
             continue  # not a level row (e.g. the date form below the table)
         out.append(
@@ -154,6 +158,7 @@ def parse_bpbd_levels(page: str) -> list[dict[str, Any]]:
                 "time": time,
                 "level_cm": int(m.group(1)) if m else None,
                 "weather": m.group(2) if m else None,
+                "siaga": int(siaga.group(1)) if siaga else None,
             }
         )
     return out

@@ -28,3 +28,21 @@ ReportsSchema = pa.DataFrameSchema(
     },
     strict=True,
 )
+
+
+GaugesSchema = pa.DataFrameSchema(
+    {
+        "gauge_id": pa.Column(str, unique=True),
+        "gauge_name": pa.Column(str),
+        "observed_at": pa.Column(UTC),
+        "lon": pa.Column(
+            float, pa.Check.in_range(LON_MIN - MARGIN, LON_MAX + MARGIN), nullable=True
+        ),
+        "lat": pa.Column(
+            float, pa.Check.in_range(LAT_MIN - MARGIN, LAT_MAX + MARGIN), nullable=True
+        ),
+        "level_cm": pa.Column("Int64", pa.Check.in_range(-1000, 2000), nullable=True),
+        "siaga": pa.Column("Int64", pa.Check.isin([1, 2, 3, 4]), nullable=True),
+    },
+    strict=True,
+)

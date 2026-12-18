@@ -1,0 +1,18 @@
+# BPBD DKI water-level posts, keyed exactly as bpbd.jakarta.go.id/waterlevel spells them.
+# Siaga is NOT computed here: BPBD publishes it per reading (CSS class siaga1..4, see the
+# page legend), so we store BPBD's own value. This file only places posts on the map.
+# Coordinates: OpenStreetMap (ODbL) via Nominatim, 2026-12-19. A post without an
+# unambiguous OSM feature gets null coordinates (alert without a map pin), never a guess.
+gauges:
+  Bendung Katulampa: {lon: 106.83702, lat: -6.63334, source: "https://www.openstreetmap.org/node/1056142996"}
+  Pos Depok: {lon: null, lat: null, source: "no unambiguous OSM feature"}
+  Manggarai BKB: {lon: 106.8484, lat: -6.20785, source: "https://www.openstreetmap.org/node/4819922350"}
+  PA. Karet: {lon: 106.80997, lat: -6.19813, source: "https://www.openstreetmap.org/node/4849205566"}
+  Pos Krukut Hulu: {lon: null, lat: null, source: "no unambiguous OSM feature"}
+  Pos Pesanggrahan: {lon: null, lat: null, source: "no unambiguous OSM feature"}
+  Pos Angke Hulu: {lon: null, lat: null, source: "no unambiguous OSM feature"}
+  Waduk Pluit: {lon: 106.79902, lat: -6.11784, source: "https://www.openstreetmap.org/way/28745793 (reservoir centroid)"}
+  Pasar Ikan - Laut: {lon: null, lat: null, source: "no unambiguous OSM feature"}
+  Pos Cipinang Hulu: {lon: null, lat: null, source: "no unambiguous OSM feature"}
+  Pos Sunter Hulu: {lon: null, lat: null, source: "OSM has Waduk Sunter Hulu (lake), not the post; not used"}
+  Pulo Gadung: {lon: 106.90423, lat: -6.19094, source: "https://www.openstreetmap.org/node/4884889733"}

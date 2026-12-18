@@ -14,6 +14,18 @@ def test_parse_bpbd_levels_fixture() -> None:
     assert by_post["Waduk Pluit"]["level_cm"] == -185  # below datum, still a level
     assert by_post["Pos Pesanggrahan"]["weather"] == "MT"
     assert by_post["Bendung Katulampa"]["time"] == "00:00"
+    assert by_post["Bendung Katulampa"]["siaga"] == 4
+
+
+def test_parse_bpbd_levels_reads_newest_column_and_siaga_class() -> None:
+    html = (
+        "<table><tr><td>Pintu Air</td><td>02:00</td><td>01:00</td></tr>"
+        '<tr><td>PA. Karet</td><td class="siaga1">720&nbsp;cm (H)</td>'
+        '<td class="siaga2">690&nbsp;cm (H)</td></tr></table>'
+    )
+    assert parse_bpbd_levels(html) == [
+        {"post": "PA. Karet", "time": "02:00", "level_cm": 720, "weather": "H", "siaga": 1}
+    ]
 
 
 def test_parse_bpbd_levels_missing_value_is_none() -> None:
@@ -22,7 +34,7 @@ def test_parse_bpbd_levels_missing_value_is_none() -> None:
         "<tr><td>Pos Depok</td><td>-</td></tr></table>"
     )
     assert parse_bpbd_levels(html) == [
-        {"post": "Pos Depok", "time": "01:00", "level_cm": None, "weather": None}
+        {"post": "Pos Depok", "time": "01:00", "level_cm": None, "weather": None, "siaga": None}
     ]
 
 
