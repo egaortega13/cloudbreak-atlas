@@ -1,0 +1,101 @@
+# Data sources for Banjir Lens Jabodetabek.
+# status: unverified | verified | fallback | blocked  (M0 verifies each; see docs/m0/sources.md)
+
+aoi_bbox: [106.30, -6.90, 107.30, -5.90]  # lon_min, lat_min, lon_max, lat_max
+
+# Kemendagri kab/kota codes in scope (Kepulauan Seribu 31.01 excluded)
+kabkota_codes: ["31.71", "31.72", "31.73", "31.74", "31.75",
+                "32.01", "32.16", "32.71", "32.75", "32.76",
+                "36.03", "36.71", "36.74"]
+
+sources:
+  petabencana_reports:
+    url: https://data.petabencana.id/reports
+    access: open API
+    latency: real time
+    licence: CC BY-NC 4.0, attribution
+    status: unverified
+  petabencana_gauges:
+    url: https://data.petabencana.id/floodgauges
+    access: open API
+    latency: real time
+    licence: CC BY-NC 4.0, attribution
+    status: unverified
+  bpbd_waterlevel:
+    url: https://bpbd.jakarta.go.id/waterlevel
+    access: HTML scrape
+    latency: ~hourly
+    licence: unclear
+    status: unverified
+  bmkg_forecast:
+    url: https://api.bmkg.go.id/publik/prakiraan-cuaca
+    access: open JSON, ?adm4=<code>
+    latency: 2x/day
+    licence: free, BMKG must be credited
+    status: unverified
+  bmkg_cap:
+    url: https://www.bmkg.go.id/alerts/nowcast/id
+    access: open RSS + CAP XML
+    latency: as issued
+    licence: free, BMKG must be credited
+    status: unverified
+  gsmap:
+    url: ftp://hokusai.eorc.jaxa.jp/realtime_ver
+    access: FTP after free registration
+    latency: ~4 h
+    licence: free, attribution
+    status: unverified
+  gfm:
+    url: https://api.gfm.eodc.eu/v2
+    access: REST API, account
+    latency: ~5-8 h after S1 acquisition
+    licence: Copernicus free and open
+    status: unverified
+  s1_rtc:
+    url: https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc
+    access: STAC + COG windowed reads
+    latency: hours-days
+    licence: CC BY 4.0
+    status: unverified
+  boundaries:
+    url: https://data.humdata.org/dataset/cod-ab-idn
+    access: download
+    latency: static
+    licence: verify
+    status: unverified
+  fabdem:
+    url: https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn
+    access: tile download
+    latency: static
+    licence: CC BY-NC-SA 4.0
+    status: unverified
+  jrc_gsw:
+    url: https://global-surface-water.appspot.com/download
+    access: COG tiles
+    latency: static
+    licence: CC BY 4.0
+    status: unverified
+  worldcover:
+    url: https://esa-worldcover.org/en/data-access
+    access: COG tiles
+    latency: static
+    licence: CC BY 4.0
+    status: unverified
+  worldpop:
+    url: https://hub.worldpop.org/geodata/listing?id=29
+    access: download
+    latency: yearly
+    licence: CC BY 4.0
+    status: unverified
+  protomaps_basemap:
+    url: https://build.protomaps.com
+    access: PMTiles extract
+    latency: daily builds
+    licence: ODbL (OSM)
+    status: unverified
+  eox_s2cloudless:
+    url: https://tiles.maps.eox.at
+    access: WMTS
+    latency: yearly
+    licence: CC BY-NC-SA 4.0
+    status: unverified

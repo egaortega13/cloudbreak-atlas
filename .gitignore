@@ -1,0 +1,22 @@
+# secrets
+.env
+
+# data and build output
+data/
+dist/
+*.tif
+*.pmtiles
+*.duckdb
+
+# python
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# local tool state
+.claude/settings.local.json
+.impeccable/config.local.json
+.superpowers/
