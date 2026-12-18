@@ -13,6 +13,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("publish", help="write public JSON/GeoJSON")
     sub.add_parser("hourly", help="ingest all, transform, publish")
     args = parser.parse_args(argv)
+    if args.task == "build-static":
+        from floodlens.process.static_layers import build_static
+        from floodlens.settings import load_settings
+
+        build_static(load_settings())
+        return 0
     print(f"{args.task}: not implemented")
     return 2
 

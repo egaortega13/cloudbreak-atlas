@@ -1,0 +1,10 @@
+bps_code,kemendagri_code,note
+3172050003,31.75.04.1002,"BPS Kampung Tengah = Kemendagri Tengah (Kramat Jati); only unassigned code in the kecamatan; BMKG forecast point (desa Tengah) inside the polygon"
+3201240011,32.01.10.2006,"BPS Pamager Sari = Pamegarsari (Parung); fuzzy 0.82 < 0.85; only unassigned code; BMKG point inside"
+3276010007,32.76.03.1010,"BPS Sawangan Lama = Kemendagri Sawangan (Depok); only unassigned code; BMKG point inside"
+3276011003,32.76.11.1001,"BPS Bojongsari Lama = Kemendagri Bojongsari (Depok); only unassigned code; BMKG point inside"
+3603200005,36.03.13.2006,"BPS Kampung Melayu Timur = Kmp Melayu Tim (Teluknaga, abbreviated); BMKG point inside"
+3603200006,36.03.13.2007,"BPS Kampung Melayu Barat = Kmp Melayu Brt (Teluknaga, abbreviated); BMKG point inside"
+3603210010,36.03.14.1003,"BPS Salembaran = Salembaran Jaya (Kosambi); only unassigned code; BMKG point 87 m outside, in neighbour Salembaran Jati (exact name match), i.e. at the border"
+3674040001,36.74.04.1002,"BPS Sarua = Kemendagri Serua (Ciputat); only unassigned code; BMKG point inside"
+3674060004,36.74.03.1008,"BPS Perigi = Kemendagri Parigi (Pondok Aren); only unassigned code; BMKG point inside"

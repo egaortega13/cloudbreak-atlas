@@ -359,7 +359,6 @@ docs/                       method.md, validation/, adr/
 - IMERG Early: OPeNDAP AOI subset vs. full-granule HDF5 download (M1 Task 10, needs the Earthdata token).
 - Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
 - R2 URL scheme for DuckDB writes (`r2://` vs `s3://` with endpoint) (M1, needs an account).
-- Size of the Jabodetabek Protomaps extract (M1).
 - Official siaga thresholds per BPBD post, needed because the page shows only levels (M1).
 
 ## 15. Decision log
