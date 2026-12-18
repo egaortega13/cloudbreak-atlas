@@ -1,0 +1,86 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.827187687,
+     -6.1753966453
+    ]
+   },
+   "properties": {
+    "pkey": "400227",
+    "created_at": "2026-12-14T08:51:29.444Z",
+    "url": "447693dd-f80a-456f-a8af-dab1378244af",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 57
+    },
+    "tags": {
+     "city": "JAKARTA PUSAT",
+     "district_id": null,
+     "region_code": "3171",
+     "local_area_id": "11017",
+     "instance_region_code": "ID-JK"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.8247909356,
+     -6.2584985426
+    ]
+   },
+   "properties": {
+    "pkey": "400222",
+    "created_at": "2026-12-13T10:26:36.407Z",
+    "url": "55337d51-4f19-4fe4-912c-b378ec761b0f",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 68
+    },
+    "tags": {
+     "city": "JAKARTA SELATAN",
+     "district_id": null,
+     "region_code": "3174",
+     "local_area_id": "8954",
+     "instance_region_code": "ID-JK"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.8624921048,
+     -6.1650619262
+    ]
+   },
+   "properties": {
+    "pkey": "400217",
+    "created_at": "2026-12-12T14:52:34.016Z",
+    "url": "9a564f66-0e6f-47fa-bbc8-f304dfb18002",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 77
+    },
+    "tags": {
+     "city": "JAKARTA PUSAT",
+     "district_id": null,
+     "region_code": "3171",
+     "local_area_id": "14061",
+     "instance_region_code": "ID-JK"
+    }
+   }
+  }
+ ]
+}

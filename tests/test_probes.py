@@ -1,0 +1,25 @@
+from pathlib import Path
+
+from floodlens.probes import parse_bpbd_levels
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def test_parse_bpbd_levels_fixture() -> None:
+    rows = parse_bpbd_levels((FIX / "bpbd" / "waterlevel.html").read_text(encoding="utf8"))
+    by_post = {r["post"]: r for r in rows}
+    assert len(rows) == 12
+    assert by_post["Bendung Katulampa"]["level_cm"] == 50
+    assert by_post["Waduk Pluit"]["level_cm"] == -185  # below datum, still a level
+    assert by_post["Pos Pesanggrahan"]["weather"] == "MT"
+    assert by_post["Bendung Katulampa"]["time"] == "00:00"
+
+
+def test_parse_bpbd_levels_missing_value_is_none() -> None:
+    html = (
+        "<table><tr><td>Pintu Air</td><td>01:00</td></tr>"
+        "<tr><td>Pos Depok</td><td>-</td></tr></table>"
+    )
+    assert parse_bpbd_levels(html) == [
+        {"post": "Pos Depok", "time": "01:00", "level_cm": None, "weather": None}
+    ]

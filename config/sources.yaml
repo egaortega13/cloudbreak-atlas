@@ -14,31 +14,31 @@ sources:
     access: open API
     latency: real time
     licence: CC BY-NC 4.0, attribution
-    status: unverified
+    status: verified
   petabencana_gauges:
     url: https://data.petabencana.id/floodgauges
     access: open API
-    latency: real time
+    latency: feed empty on 2026-12-19
     licence: CC BY-NC 4.0, attribution
-    status: unverified
+    status: blocked
   bpbd_waterlevel:
     url: https://bpbd.jakarta.go.id/waterlevel
     access: HTML scrape
     latency: ~hourly
-    licence: unclear
-    status: unverified
+    licence: unclear - no terms on page (ask user)
+    status: verified
   bmkg_forecast:
-    url: https://api.bmkg.go.id/publik/prakiraan-cuaca
-    access: open JSON, ?adm4=<code>
-    latency: 2x/day
+    url: https://www.bmkg.go.id/publik/cuaca/{adm4}
+    access: open JSON, adm4 code as path segment
+    latency: 2x/day, 3-hourly steps, no rain amount
     licence: free, BMKG must be credited
-    status: unverified
+    status: verified
   bmkg_cap:
     url: https://www.bmkg.go.id/alerts/nowcast/id
-    access: open RSS + CAP XML
+    access: open RSS + CAP 1.2 XML with polygons
     latency: as issued
     licence: free, BMKG must be credited
-    status: unverified
+    status: verified
   gsmap:
     url: ftp://hokusai.eorc.jaxa.jp/realtime_ver
     access: FTP after free registration

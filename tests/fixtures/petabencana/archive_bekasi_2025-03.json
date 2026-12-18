@@ -1,0 +1,140 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     107.0435137996,
+     -6.3406079299
+    ]
+   },
+   "properties": {
+    "pkey": "369857",
+    "created_at": "2025-03-04T11:38:55.128Z",
+    "url": "f2d87ab8-1486-486b-bf5a-4cebeba44d67",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 58
+    },
+    "tags": {
+     "city": "BEKASI",
+     "district_id": null,
+     "region_code": "3216",
+     "local_area_id": null,
+     "instance_region_code": "ID-JB"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     107.0431758203,
+     -6.3402837354
+    ]
+   },
+   "properties": {
+    "pkey": "369855",
+    "created_at": "2025-03-04T11:37:29.831Z",
+    "url": "988c17ef-37e8-4f86-a7ff-4517b347cfe1",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 55
+    },
+    "tags": {
+     "city": "BEKASI",
+     "district_id": null,
+     "region_code": "3216",
+     "local_area_id": null,
+     "instance_region_code": "ID-JB"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     107.0469146201,
+     -6.2045732316
+    ]
+   },
+   "properties": {
+    "pkey": "369851",
+    "created_at": "2025-03-04T09:24:18.296Z",
+    "url": "6ba007d4-8cbb-444b-beaa-a9ae3d349e3f",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 43
+    },
+    "tags": {
+     "city": "BEKASI",
+     "district_id": null,
+     "region_code": "3216",
+     "local_area_id": null,
+     "instance_region_code": "ID-JB"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     107.0045147913,
+     -6.2492746129
+    ]
+   },
+   "properties": {
+    "pkey": "369850",
+    "created_at": "2025-03-04T08:46:13.270Z",
+    "url": "44302901-8a4e-484d-874a-43108ff1794a",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 86
+    },
+    "tags": {
+     "city": "KOTA BEKASI",
+     "district_id": null,
+     "region_code": "3275",
+     "local_area_id": null,
+     "instance_region_code": "ID-JB"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.9928088815,
+     -6.2389405017
+    ]
+   },
+   "properties": {
+    "pkey": "369849",
+    "created_at": "2025-03-04T08:40:20.746Z",
+    "url": "5bb77e32-38df-442d-9096-26f2c8438f48",
+    "disaster_type": "flood",
+    "report_data": {
+     "report_type": "flood",
+     "flood_depth": 75
+    },
+    "tags": {
+     "city": "KOTA BEKASI",
+     "district_id": null,
+     "region_code": "3275",
+     "local_area_id": null,
+     "instance_region_code": "ID-JB"
+    }
+   }
+  }
+ ]
+}
