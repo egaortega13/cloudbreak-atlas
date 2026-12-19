@@ -3,6 +3,7 @@ import type { FeatureCollection } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
 import { alertTitle } from "../alerts";
@@ -11,6 +12,9 @@ import { formatWib } from "../format";
 import { t, type Lang } from "../i18n";
 import { CHROME, CONFIDENCE_OPACITY, SEVERITY_COLORS, STATUS_COLORS } from "../theme";
 import type { Alert, NowData } from "../types";
+
+// The bundle loses maplibre's own worker path (it is built at runtime); ship the file and point to it.
+maplibregl.setWorkerUrl(workerUrl);
 
 const ATTRIBUTION =
   "© OpenStreetMap · Protomaps · Sentinel-2 cloudless by EOX · Copernicus GFM · NASA GPM IMERG · BMKG · PetaBencana.id · BPBD DKI Jakarta / Dinas SDA";

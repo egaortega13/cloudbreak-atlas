@@ -29,6 +29,18 @@ test("renders map and KPIs", async ({ page }) => {
   await expect(page.getByTestId("kpi-satellite")).toContainText("—");
 });
 
+test("map worker loads in the built app", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("/");
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(errors.filter((e) => /worker/i.test(e))).toEqual([]);
+});
+
 test("defaults to Bahasa Indonesia and toggles", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("disclaimer")).toContainText("Bukan peringatan resmi");
