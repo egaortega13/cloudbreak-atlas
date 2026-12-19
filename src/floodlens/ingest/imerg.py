@@ -21,7 +21,7 @@ from floodlens.ingest.rain import MissingCredentials
 
 CELL = 0.1
 TIMEOUT = 60.0
-RETRIES = 3  # OPeNDAP sometimes stalls on one half-hour; an event replay reads hundreds
+RETRIES = 3  # OPeNDAP stalls or a lookup fails on one half-hour; an event replay reads hundreds
 RETRY_WAIT_S = 10
 PAGE_SIZE = 100  # 50 h of half-hours: covers the 8 h first look-back and any outage
 
@@ -69,7 +69,7 @@ def _subset(client: httpx.Client, url: str, ce: str) -> str:
             r = client.get(url, params={"dap4.ce": ce})
             r.raise_for_status()
             return r.text
-        except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+        except (httpx.TransportError, httpx.HTTPStatusError) as exc:
             status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else 0
             if attempt == RETRIES - 1 or 400 <= status < 500:
                 raise

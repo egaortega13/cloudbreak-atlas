@@ -144,3 +144,21 @@ def test_fetch_retries_a_timed_out_half_hour(monkeypatch: pytest.MonkeyPatch) ->
         )
         df = imerg.fetch(pd.Timestamp("2026-12-18T16:00Z").to_pydatetime(), set())
     assert len(df) == 100
+
+
+def test_fetch_retries_a_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A DNS miss or dropped connection is as transient as a timeout."""
+    monkeypatch.setenv("EARTHDATA_TOKEN", "t")
+    monkeypatch.setattr(imerg, "RETRY_WAIT_S", 0)
+    end = pd.Timestamp("2026-12-18T16:59:59.999Z").to_pydatetime()
+    granule = {"end": end, "published": end, "url": "u", "opendap": "https://opendap.example/g"}
+    monkeypatch.setattr(imerg.probes, "search_imerg_early", lambda page_size: [granule])
+    with respx.mock() as router:
+        router.get(url__startswith="https://opendap.example/g.dap.csv").mock(
+            side_effect=[
+                httpx.ConnectError("No address associated with hostname"),
+                httpx.Response(200, text=SUBSET.read_text(encoding="utf8")),
+            ]
+        )
+        df = imerg.fetch(pd.Timestamp("2026-12-18T16:00Z").to_pydatetime(), set())
+    assert len(df) == 100
