@@ -5,10 +5,9 @@ import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
-import { useEffect, useRef, useState } from "react";
-import { alertTitle } from "../alerts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { STATIC_BASE } from "../data";
-import { formatWib } from "../format";
 import { t, type Lang } from "../i18n";
 import {
   CHROME,
@@ -18,7 +17,7 @@ import {
   VULN_COLORS,
   VULN_NODATA,
 } from "../theme";
-import type { Alert, Confidence, StatusCode, VulnData, VulnRow } from "../types";
+import type { Confidence, StatusCode, VulnData, VulnRow } from "../types";
 import { VulnLegend } from "./Legend";
 
 // The bundle loses maplibre's own worker path (it is built at runtime); ship the file and point to it.
@@ -208,13 +207,25 @@ interface Props {
   onMode: (mode: Mode) => void;
   /** False on phones, where the vulnerability legend sits in the bottom sheet instead. */
   overlayLegend: boolean;
-  selected: Alert | null;
+  /** The selected feature: where it is, whether to fly there, and its popover body. */
+  focus: Focus | null;
+  /** A kelurahan was clicked (map and satellite modes). */
+  onPick: (code: string, at: [number, number]) => void;
+  /** The popover was closed (its button or Esc). */
+  onClose: () => void;
   lang: Lang;
+}
+
+export interface Focus {
+  key: string;
+  at: [number, number];
+  fly: boolean;
+  content: ReactNode;
 }
 
 export function MapView(props: Props) {
   const { status, reports, gauges, satellite, vuln, mode, onMode, overlayLegend, lang } = props;
-  const focus = props.selected;
+  const { focus } = props;
   const noData = status === null;
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
@@ -222,6 +233,14 @@ export function MapView(props: Props) {
   const vulnRef = useRef(vuln);
   const langRef = useRef(lang);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const pickRef = useRef(props.onPick);
+  const closeRef = useRef(props.onClose);
+  // One container, moved into each new popup; React renders the body into it.
+  const [popBody] = useState(() => document.createElement("div"));
+  useEffect(() => {
+    pickRef.current = props.onPick;
+    closeRef.current = props.onClose;
+  });
   useEffect(() => {
     vulnRef.current = vuln;
     langRef.current = lang;
@@ -251,6 +270,10 @@ export function MapView(props: Props) {
         ?.querySelector(".maplibregl-compact-show")
         ?.classList.remove("maplibregl-compact-show");
       setMap(m);
+    });
+    m.on("click", "kelurahan-fill", (e) => {
+      const f = e.features?.[0];
+      if (f) pickRef.current(String(f.id), [e.lngLat.lng, e.lngLat.lat]);
     });
     m.on("click", "kelurahan-vuln", (e) => {
       const f = e.features?.[0];
@@ -311,30 +334,41 @@ export function MapView(props: Props) {
     map.setLayoutProperty("kelurahan-fill", "visibility", hidden ? "none" : "visible");
   }, [map, mode, noData]);
 
+  const key = focus?.key ?? null;
+  const [lng, lat] = focus?.at ?? [0, 0];
+  const fly = focus?.fly ?? false;
   useEffect(() => {
-    if (!map || !focus || focus.lon === null || focus.lat === null) return;
-    const at: [number, number] = [focus.lon, focus.lat];
-    map.flyTo({ center: at, zoom: 13, essential: true });
+    if (!map || key === null) return;
+    const at: [number, number] = [lng, lat];
+    if (fly) map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 13), essential: true });
+    // Two concentric rings mark the selected feature on the map.
     const ring = document.createElement("div");
     ring.className = "focus-ring";
+    ring.dataset.testid = "ring-marker";
     const marker = new maplibregl.Marker({ element: ring }).setLngLat(at).addTo(map);
-    const body = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = alertTitle(focus, lang);
-    const meta = document.createElement("span");
-    meta.textContent = [focus.time && formatWib(focus.time, lang), focus.source]
-      .filter(Boolean)
-      .join(" · ");
-    body.append(title, meta);
-    const popup = new maplibregl.Popup({ className: "map-popover", offset: 18, closeButton: true })
+    const popup = new maplibregl.Popup({
+      className: "map-popover",
+      offset: 18,
+      closeButton: true,
+      closeOnClick: false,
+      maxWidth: "300px",
+    })
       .setLngLat(at)
-      .setDOMContent(body)
+      .setDOMContent(popBody)
       .addTo(map);
-    return () => {
-      marker.remove();
-      popup.remove();
+    const close = () => closeRef.current();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
     };
-  }, [map, focus, lang]);
+    popup.on("close", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      popup.off("close", close);
+      popup.remove();
+      marker.remove();
+    };
+  }, [map, key, lng, lat, fly, popBody]);
 
   return (
     <div className="map-wrap">
@@ -352,6 +386,7 @@ export function MapView(props: Props) {
         ))}
       </div>
       {mode === "vulnerability" && overlayLegend && <VulnLegend vuln={vuln} lang={lang} />}
+      {focus && createPortal(focus.content, popBody)}
     </div>
   );
 }

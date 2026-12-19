@@ -414,6 +414,7 @@ button {
 }
 .sat-banner {
   position: absolute;
+  z-index: 2;
   /* Below the map toggle: three buttons leave no room beside it. */
   top: 48px;
   left: 50%;
@@ -427,12 +428,55 @@ button {
     repeating-linear-gradient(135deg, transparent 0 6px, rgb(139 152 165 / 0.12) 6px 8px),
     rgb(17 22 29 / 0.92);
 }
+/* Selected feature: two concentric rings; the outer one breathes unless motion is reduced. */
 .focus-ring {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   border: 2px solid var(--focus);
-  box-shadow: 0 0 0 4px rgb(92 200 255 / 0.25);
+}
+.focus-ring::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid rgb(92 200 255 / 0.5);
+  animation: ring 1.6s ease-out infinite;
+}
+@keyframes ring {
+  from {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+.popover dl {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+}
+.popover dl > div {
+  display: grid;
+  grid-template-columns: 88px auto;
+  gap: 10px;
+  align-items: center;
+}
+.popover dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.popover dt[title] {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+.popover dd {
+  margin: 0;
+  white-space: nowrap;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 .map-wrap .maplibregl-ctrl-attrib {
   background: rgb(21 27 35 / 0.85);
@@ -444,7 +488,8 @@ button {
 .map-popover .maplibregl-popup-content {
   display: grid;
   gap: 2px;
-  background: rgb(21 27 35 / 0.94);
+  background: rgb(11 15 20 / 0.88);
+  backdrop-filter: blur(6px);
   color: var(--text);
   border: 1px solid var(--hairline);
   border-radius: 8px;
@@ -452,8 +497,12 @@ button {
   font: inherit;
   font-size: 13px;
 }
-.map-popover .maplibregl-popup-content span {
+.map-popover .maplibregl-popup-content > div > span {
   color: var(--muted);
+}
+/* Above the satellite banner and other map overlays. */
+.map-wrap .maplibregl-popup {
+  z-index: 3;
 }
 .map-popover .maplibregl-popup-tip {
   display: none;

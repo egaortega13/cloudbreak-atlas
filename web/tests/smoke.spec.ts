@@ -30,6 +30,25 @@ async function serve(page: Page, now = "now.json") {
   });
 }
 
+/** A point where the map canvas itself is on top (overlays and the phone sheet cover parts). */
+async function mapPoint(page: Page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector(".maplibregl-canvas");
+    if (!canvas) throw new Error("no map canvas");
+    const r = canvas.getBoundingClientRect();
+    for (let fy = 0.5; fy > 0.1; fy -= 0.05) {
+      for (const fx of [0.5, 0.7, 0.3, 0.85]) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+        if (document.elementFromPoint(x, y)?.classList.contains("maplibregl-canvas")) {
+          return { x, y };
+        }
+      }
+    }
+    throw new Error("map canvas fully covered");
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await serve(page);
 });
@@ -118,22 +137,7 @@ for (const [width, height] of [
       await expect(page.getByTestId("alert-sheet").getByTestId("vuln-legend")).toBeVisible();
     await page.screenshot({ path: `test-results/kerentanan-legend-${width}.png` });
     await expect(legend.getByTestId("vuln-note")).toHaveAttribute("title", /bukan risiko/);
-    // Click where the map canvas itself is on top (overlays and the phone sheet cover parts).
-    const point = await page.evaluate(() => {
-      const canvas = document.querySelector(".maplibregl-canvas");
-      if (!canvas) throw new Error("no map canvas");
-      const r = canvas.getBoundingClientRect();
-      for (let fy = 0.5; fy > 0.1; fy -= 0.05) {
-        for (const fx of [0.5, 0.7, 0.3, 0.85]) {
-          const x = r.left + r.width * fx;
-          const y = r.top + r.height * fy;
-          if (document.elementFromPoint(x, y)?.classList.contains("maplibregl-canvas")) {
-            return { x, y };
-          }
-        }
-      }
-      throw new Error("map canvas fully covered");
-    });
+    const point = await mapPoint(page);
     const pop = page.locator(".vuln-popover");
     await expect(async () => {
       await page.mouse.click(point.x, point.y);
@@ -239,4 +243,51 @@ test("right rail shows the area chart and pill tabs", async ({ page }) => {
   await rail.getByLabel("Sumber").selectOption({ label: "Pos air" });
   await expect(page.getByTestId("alert-report:400300")).toHaveCount(0);
   await expect(page.getByTestId("alert-gauge:manggarai-bkb")).toBeVisible();
+});
+
+test.describe("popover", () => {
+  test("clicking an alert flies to it and opens its popover", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("alert-report:400300").click();
+    const pop = page.getByTestId("popover");
+    await expect(pop).toContainText("-6.24130, 106.86520");
+    await expect(pop).toContainText("80 cm");
+  });
+
+  test("selected feature has a ring marker", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("alert-report:400300").click();
+    await expect(page.getByTestId("ring-marker")).toHaveCount(1);
+    await page.getByTestId("alert-gauge:manggarai-bkb").click();
+    await expect(page.getByTestId("ring-marker")).toHaveCount(1);
+    await expect(page.getByTestId("popover")).toContainText("905 cm");
+  });
+
+  test("clicking a kelurahan opens its popover with HAND", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+    const point = await mapPoint(page);
+    const pop = page.getByTestId("popover");
+    await expect(async () => {
+      await page.mouse.click(point.x, point.y);
+      await expect(pop).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await expect(pop).toContainText("Tebet Barat");
+    await expect(pop).toContainText("Banjir terkonfirmasi");
+    await expect(pop).toContainText("HAND");
+    await expect(pop).toContainText("1,5 m");
+    await expect(page.getByTestId("ring-marker")).toHaveCount(1);
+    await page.screenshot({ path: "test-results/popover-kelurahan-1440.png" });
+  });
+
+  test("Esc closes the popover and returns focus to the card", async ({ page }) => {
+    await page.goto("/");
+    const card = page.getByTestId("alert-report:400300");
+    await card.click();
+    await expect(page.getByTestId("popover")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("popover")).toHaveCount(0);
+    await expect(page.getByTestId("ring-marker")).toHaveCount(0);
+    await expect(card).toBeFocused();
+  });
 });

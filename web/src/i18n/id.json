@@ -120,5 +120,13 @@
   "chart.rain": "Hujan (mm)",
   "chart.rain.pending": "belum tersedia",
   "chart.gauge": "Tinggi muka air (cm)",
-  "chart.siaga.unknown": "tidak diketahui"
+  "chart.siaga.unknown": "tidak diketahui",
+  "pop.severity": "Tingkat",
+  "pop.status": "Status",
+  "pop.depth": "Kedalaman",
+  "pop.level": "Tinggi muka air",
+  "pop.coords": "Koordinat",
+  "pop.age": "Waktu data",
+  "pop.source": "Sumber",
+  "pop.hand.hint": "Height Above Nearest Drainage: tinggi di atas saluran air terdekat. Makin rendah, makin mudah tergenang."
 }

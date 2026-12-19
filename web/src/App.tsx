@@ -4,8 +4,9 @@ import { aoiCodes, type Aoi } from "./aoi";
 import { AlertRail } from "./components/AlertRail";
 import { KpiStrip } from "./components/KpiStrip";
 import { Legend, VulnLegend } from "./components/Legend";
-import { MapView, type Mode } from "./components/MapView";
+import { MapView, type Focus, type Mode } from "./components/MapView";
 import { MethodTab } from "./components/MethodTab";
+import { alertPopover, kelurahanPopover } from "./components/Popover";
 import { RightRail, type SourceFilter } from "./components/RightRail";
 import { SatelliteBanner } from "./components/SatelliteBanner";
 import { Scrubber } from "./components/Scrubber";
@@ -49,7 +50,8 @@ export default function App() {
   const [hour, setHour] = useState<number | null>(null);
   const [aoi, setAoi] = useState<Aoi>({ kind: "all" });
   const [source, setSource] = useState<SourceFilter>("all");
-  const [selected, setSelected] = useState<string | null>(null);
+  // An alert id, or "kel:<code>" with the clicked point.
+  const [selected, setSelected] = useState<{ id: string; at?: [number, number] } | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -100,7 +102,31 @@ export default function App() {
     };
   }, [live, hour, codes, source]);
 
-  const focus = view?.alerts.find((a) => a.id === selected) ?? null;
+  const focus = useMemo((): Focus | null => {
+    if (!live || !view || !selected) return null;
+    const now = new Date(live.now.generated_at);
+    if (selected.id.startsWith("kel:")) {
+      const code = selected.id.slice(4);
+      const p = live.places.kelurahan[code];
+      const at = selected.at ?? (p ? [p[3], p[4]] : null);
+      if (!at) return null;
+      const content = kelurahanPopover(code, live.places, view.status, view.at, now, lang);
+      return { key: selected.id, at, fly: false, content };
+    }
+    const alert = view.alerts.find((a) => a.id === selected.id);
+    if (!alert || alert.lon === null || alert.lat === null) return null;
+    const content = alertPopover(alert, now, lang);
+    return { key: alert.id, at: [alert.lon, alert.lat], fly: true, content };
+  }, [live, view, selected, lang]);
+
+  const closeFocus = () => {
+    const id = selected?.id;
+    setSelected(null);
+    // Back to the card that opened it, for keyboard users.
+    if (id && !id.startsWith("kel:")) {
+      document.querySelector<HTMLElement>(`[data-testid="alert-${CSS.escape(id)}"]`)?.focus();
+    }
+  };
 
   return (
     <div className={tab === "method" ? "app method-view" : "app"}>
@@ -117,8 +143,8 @@ export default function App() {
             <AlertRail
               alerts={view.alerts}
               lang={lang}
-              selected={focus?.id ?? null}
-              onSelect={(a) => setSelected(a.id)}
+              selected={focus?.key ?? null}
+              onSelect={(a) => setSelected({ id: a.id })}
               past={!view.isNow}
             >
               {narrow && (
@@ -138,7 +164,9 @@ export default function App() {
                 mode={mode}
                 onMode={setMode}
                 overlayLegend={!narrow}
-                selected={focus}
+                focus={focus}
+                onPick={(code, at) => setSelected({ id: `kel:${code}`, at })}
+                onClose={closeFocus}
                 lang={lang}
               />
               {view.isNow && <SatelliteBanner data={live.now} lang={lang} />}
