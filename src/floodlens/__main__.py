@@ -3,7 +3,8 @@ import importlib
 import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
-V1_TASKS = {"build-sar-masks"}  # M2 tasks read the v1 method (SAR thresholds)
+# M2 tasks read the v1 method (SAR thresholds)
+V1_TASKS = {"build-sar-masks", "validate-stage1", "sar-event"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -14,6 +15,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("build-sar-masks", help="build the HAND / water / built / cropland mask stack")
     sub.add_parser("fetch-sen1floods11", help="download the Sen1Floods11 hand-labelled chips")
     sub.add_parser("train-unet", help="train the Sen1Floods11 U-Net (needs the ml group, a GPU)")
+    sub.add_parser("validate-stage1", help="score Otsu and U-Net on Sen1Floods11 test")
+    sar_event = sub.add_parser("sar-event", help="run the SAR methods on one validation event")
+    sar_event.add_argument("event_id")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -48,6 +52,17 @@ def main(argv: list[str] | None = None) -> int:
 
         result = train()
         print(f"train-unet: best epoch {result['epoch']}, valid CSI {result['valid_csi']:.3f}")
+    elif args.task == "validate-stage1":
+        from floodlens.validate.stage1 import OUT, stage1
+
+        table = stage1()
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(OUT, index=False, float_format="%.4f")
+        print(table.to_string(index=False))
+    elif args.task == "sar-event":
+        from floodlens.process.sar_event import run_sar_event
+
+        print(f"sar-event {args.event_id}: {run_sar_event(args.event_id, settings)} rows")
     elif args.task == "ingest":
         from floodlens.lake import connect
 
