@@ -74,6 +74,13 @@ strict = true
 ignore_missing_imports = true
 files = ["src"]
 
+# torch is in the optional `ml` group: CI type-checks without it (torch is then Any), locally
+# with it. These two checks flip between the two, so they are off for this module only.
+[[tool.mypy.overrides]]
+module = "floodlens.ml.unet"
+warn_unused_ignores = false
+disallow_untyped_decorators = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m 'not live'"
