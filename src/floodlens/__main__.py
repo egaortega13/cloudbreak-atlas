@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
         "validate-stage2", help="score all SAR methods per kelurahan; choose the v1 mask"
     )
     sub.add_parser("validate", help="status metrics per event; write the validation JSON")
+    sub.add_parser("kelurahan-hand", help="median HAND per kelurahan (static, for the map)")
+    sub.add_parser("publish-events", help="static event timelines for the History tab")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -95,6 +97,15 @@ def main(argv: list[str] | None = None) -> int:
         for row in table[(table.event != "all") & (table.n_scored < 10)].itertuples():
             print(f"note: {row.event} {row.method} scored only {row.n_scored} kelurahan")
         print(f"chosen sar_mask: {s2.choose_mask(table, pd.read_csv(STAGE1))}")
+    elif args.task == "kelurahan-hand":
+        from floodlens.process.sar_masks import kelurahan_hand
+
+        print(f"{len(kelurahan_hand(settings))} kelurahan")
+    elif args.task == "publish-events":
+        from floodlens.publish.events import publish_events
+
+        for path in publish_events():
+            print(f"{path} {path.stat().st_size / 1e6:.2f} MB")
     elif args.task == "validate":
         import json
 

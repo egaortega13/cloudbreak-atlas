@@ -98,7 +98,9 @@ def test_timeline_has_no_personal_fields(
         connect(settings), settings, settings.run_ts - timedelta(hours=2), settings.run_ts
     )
     assert len(tl["reports"]) == 1  # the same report from two ingests counts once
-    assert set(tl["reports"][0]) == {"time", "lon", "lat", "depth_cm", "url"}
+    assert set(tl["reports"][0]) == {"id", "time", "lon", "lat", "depth_cm", "url"}
+    assert tl["reports"][0]["id"] == "1"
+    assert tl["depth_tiers_cm"] == [30, 70]  # report severity tiers, from the method config
     assert tl["passes"] == []
 
 
@@ -132,3 +134,21 @@ def test_write_public_writes_timeline(
     assert "kelurahan" in json.loads(
         (tmp_path / "public" / "places.json").read_text(encoding="utf8")
     )
+
+
+def test_timeline_merges_frames_of_one_pass(
+    settings: Settings, kelurahan_gdf: gpd.GeoDataFrame
+) -> None:
+    """GFM stamps each scene frame of a pass ~25 s apart: one pass, one tick."""
+    seed_lake(settings, kelurahan_gdf)
+    t = pd.Timestamp(settings.run_ts) - timedelta(hours=3)
+    gfm = pd.DataFrame(
+        {"product_id": ["a", "b"], "kelurahan_code": ["31.71.01.1001"] * 2,
+         "acquired_at": [t, t + timedelta(seconds=25)], "flood_fraction": [0.0, 0.0],
+         "flooded_m2": [0.0, 0.0], "observed_m2": [1.0, 1.0]}
+    )  # fmt: skip
+    write_bronze(connect(settings), settings, "gfm_kelurahan", gfm)
+    tl = build_timeline(
+        connect(settings), settings, settings.run_ts - timedelta(hours=5), settings.run_ts
+    )
+    assert tl["passes"] == [t.strftime("%Y-%m-%dT%H:%M:%SZ")]

@@ -5,14 +5,18 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+import geopandas as gpd
 import numpy as np
+import pandas as pd
 import rasterio
 from affine import Affine
+from rasterio import features
 from rasterio.enums import Resampling
 from rasterio.merge import merge
 from rasterio.warp import reproject, transform_bounds
 
 from floodlens.config import load_aoi
+from floodlens.lake import _copy, connect, read_static_gdf
 from floodlens.process.vuln_inputs import WORLDCOVER
 from floodlens.settings import Settings
 
@@ -144,3 +148,30 @@ def build_sar_masks(
 def load_masks(settings: Settings) -> dict[str, np.ndarray]:
     with rasterio.open(masks_path(settings)) as src:
         return {name: src.read(i).astype(bool) for i, name in enumerate(MASK_BANDS, start=1)}
+
+
+def hand_by_kelurahan(h: np.ndarray, grid: Grid, kelurahan: gpd.GeoDataFrame) -> pd.DataFrame:
+    """Median HAND (m, 1 dp) of each kelurahan's pixels; NaN pixels are left out."""
+    kel = kelurahan.to_crs(grid.crs)
+    index = features.rasterize(
+        ((g, i + 1) for i, g in enumerate(kel.geometry)),
+        out_shape=h.shape, transform=grid.transform, fill=0, dtype="int32",
+    )  # fmt: skip
+    keep = (index > 0) & np.isfinite(h)
+    px = pd.DataFrame({"i": index[keep], "h": h[keep]})
+    med = px.groupby("i").h.median().round(1)
+    codes = kel["code"].to_numpy()
+    return pd.DataFrame(
+        {"kelurahan_code": codes[med.index.to_numpy() - 1], "hand_m": med.to_numpy("float64")}
+    )
+
+
+def kelurahan_hand(settings: Settings) -> pd.DataFrame:
+    """HAND per kelurahan for the map popover, written to {lake_root}/static/kelurahan_hand.parquet.
+    Recomputed from FABDEM (the mask stack keeps only HAND <= threshold, not metres)."""
+    g = sar_grid()
+    h = _hand_on_grid(list(FABDEM), g, int(settings.method["hand_stream_cells"]))
+    con = connect(settings)
+    df = hand_by_kelurahan(h, g, read_static_gdf(con, settings, "kelurahan"))
+    _copy(con, df, f"{settings.lake_root}/static/kelurahan_hand.parquet")
+    return df

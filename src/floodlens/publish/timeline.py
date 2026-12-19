@@ -16,6 +16,7 @@ from floodlens.settings import Settings
 
 HOURS = 168
 STATUS_MART = "kelurahan_status"
+PASS_GAP = timedelta(minutes=10)
 
 
 def _hours(start: datetime, end: datetime) -> list[pd.Timestamp]:
@@ -121,8 +122,8 @@ def _reports(reports: pd.DataFrame | None, start: pd.Timestamp, end: pd.Timestam
         (reports.observed_at > start - timedelta(hours=6)) & (reports.observed_at <= end)
     ].sort_values("observed_at")
     return [
-        {"time": _iso(r.observed_at), "lon": _num(r.lon), "lat": _num(r.lat),
-         "depth_cm": _num(r.depth_cm), "url": r.source_url}
+        {"id": str(r.report_id), "time": _iso(r.observed_at), "lon": _num(r.lon),
+         "lat": _num(r.lat), "depth_cm": _num(r.depth_cm), "url": r.source_url}
         for r in reports.itertuples()
     ]  # fmt: skip
 
@@ -131,7 +132,11 @@ def _passes(gfm: pd.DataFrame | None, start: pd.Timestamp, end: pd.Timestamp) ->
     if gfm is None or gfm.empty:
         return []
     t = pd.to_datetime(gfm.acquired_at, utc=True)
-    return sorted({s for s in map(_iso, t[(t > start - timedelta(hours=24)) & (t <= end)]) if s})
+    passes: list[pd.Timestamp] = []
+    for x in sorted(set(t[(t > start - timedelta(hours=24)) & (t <= end)])):
+        if not passes or x - passes[-1] > PASS_GAP:  # frames of one pass are seconds apart
+            passes.append(x)
+    return [s for s in map(_iso, passes) if s]
 
 
 def build_timeline(
@@ -150,6 +155,7 @@ def build_timeline(
         "rain": _rain(read_bronze(con, settings, "rain"), hours),
         "gauges": _gauges(read_bronze(con, settings, "bpbd_gauges"), first, last),
         "reports": _reports(read_bronze(con, settings, "petabencana_reports"), first, last),
+        "depth_tiers_cm": settings.method["depth_tiers_cm"],
         "passes": _passes(read_bronze(con, settings, "gfm_kelurahan"), first, last),
     }
 
