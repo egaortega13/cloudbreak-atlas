@@ -162,7 +162,7 @@ Paid or proprietary items: **none required.** An optional custom domain (~IDR 15
 | Transformations | dbt-duckdb (staging → intermediate → marts), external Parquet to R2 | Recognisable, tested SQL; lineage docs |
 | Orchestration | Airflow 3 in Docker (LocalExecutor, Postgres metadata) for full, backfill and heavy runs; GitHub Actions cron for always-on incremental runs | Airflow shows orchestration depth. Actions keeps it live for free |
 | Data quality | pandera at ingest (trust boundary); dbt tests; dbt source freshness → "data age" | Failed checks quarantine a partition instead of publishing it |
-| Serving | Static JSON + PMTiles on R2; no backend | Free; survives traffic spikes |
+| Serving | Static JSON + PMTiles on R2, served on the site's own origin by a Pages Function (`web/functions/{data,static}`, R2 binding, Range support) | Free; no CORS; `*.r2.dev` is blocked by Indonesian ISP filters (§13) |
 | Frontend hosting | Cloudflare Pages | Free, same provider as R2, simple CORS |
 | Containers | docker-compose: Airflow + a worker image with the CLI (the same image CI uses) | Reproducible |
 
@@ -374,7 +374,7 @@ docs/                       method.md, validation/, adr/
 | The site is mistaken for an official warning | Own status vocabulary; persistent disclaimer; links to BPBD and BMKG |
 | Laptop RAM and disk limits | Windowed processing; 8 GB Docker cap; retention task; disk-budget check in the `static_layers` DAG |
 | R2 free tier (10 GB storage, 10M reads/month) | Small JSON; PMTiles range reads; no full rasters published; monitor usage |
-| Indonesian ISP filters block `*.r2.dev` (verified 2026-12-19: Telkomsel "Internet Baik" answers with its own certificate) | Do not serve public data from `r2.dev`; see §14 |
+| Indonesian ISP filters block `*.r2.dev` (verified 2026-12-19: Telkomsel "Internet Baik" answers with its own certificate) | Do not serve public data from `r2.dev`; a Pages Function serves it on the site's origin (§8) |
 | Scope creep | Ponytail rules; stretch items only after M4 |
 
 **Trade-offs accepted**
@@ -385,7 +385,6 @@ docs/                       method.md, validation/, adr/
 ## 14. Open questions
 - Custom domain for Cloudbreak Atlas: the free `cloudbreak-atlas.pages.dev`, or a paid domain (~IDR 15K/yr for `.my.id`). Decide at M1 Task 12 or M4.
 - Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
-- How the web app reaches R2 data without `*.r2.dev`, which Telkomsel blocks: a Pages Function that proxies `/data` and `/static` from an R2 binding (same origin, free tier 100K requests/day), or an R2 custom domain (needs a domain on Cloudflare). Decide before the first deploy (M1 Task 12).
 
 ## 15. Decision log
 | Date | Decision | Reason |
@@ -417,3 +416,4 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M1: DuckDB and dbt write the lake with the `r2://` scheme (DuckDB `TYPE r2` secret; dbt target `r2`) | Verified live: a full hourly run on `r2://floodlens-lake` passes; no `s3://` endpoint setup needed |
 | 2026-12-19 | M1: npm instead of pnpm for the web app | npm ships with Node; pnpm adds a tool for no gain at this size |
 | 2026-12-19 | M1: the hourly workflow keeps itself alive by re-enabling itself through the GitHub API, instead of a third-party keepalive action | One `gh api` line; no third-party code with `actions: write` access |
+| 2026-12-19 | M1: public data and tiles served through a Pages Function proxy on the site's own origin (R2 binding), not `*.r2.dev`; repo `cloudbreak-atlas` | User decision. Telkomsel's "Internet Baik" filter blocks `*.r2.dev`; the proxy is free and removes CORS. Limit: 100K function requests/day on the free tier. An R2 custom domain can replace it at M4 |

@@ -1,0 +1,8 @@
+name = "cloudbreak-atlas"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+# Public data and tiles are served through functions/{data,static} (same origin; *.r2.dev is ISP-blocked)
+[[r2_buckets]]
+binding = "PUBLIC"
+bucket_name = "floodlens-public"

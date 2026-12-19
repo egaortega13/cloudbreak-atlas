@@ -25,7 +25,7 @@ Live site: _coming with the first deploy_.
                                                           ▼
                                  PUBLISH: small JSON + PMTiles ──► Cloudflare R2
                                                           ▼
-                                          Cloudflare Pages (Vite + MapLibre)
+                         Cloudflare Pages (Vite + MapLibre; a Pages Function serves /data, /static)
 ```
 
 - **One CLI:** `python -m floodlens <task>`, called by every scheduler. No logic lives in workflow files.
