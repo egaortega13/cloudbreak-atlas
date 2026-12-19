@@ -32,3 +32,12 @@ export function satelliteIsStale(data: NowData): boolean {
   if (last === null) return true;
   return new Date(data.generated_at).getTime() - new Date(last).getTime() > 24 * HOUR_MS;
 }
+
+/** A 0–1 score with three decimals in the reader's locale; "—" when there is none. */
+export function formatMetric(value: number | null, lang: Lang, digits = 3): string {
+  if (value === null) return "—";
+  return value.toLocaleString(lang === "id" ? "id-ID" : "en-GB", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}

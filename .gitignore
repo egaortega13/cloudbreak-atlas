@@ -5,6 +5,7 @@
 data/
 !web/tests/fixtures/data/
 !web/functions/data/
+!web/src/data/
 dist/
 *.tif
 *.pmtiles
@@ -33,3 +34,4 @@ dbt/.user.yml
 
 # trained model checkpoints (too large for git)
 /models/
+airflow/logs/

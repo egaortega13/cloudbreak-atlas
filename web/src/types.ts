@@ -65,3 +65,40 @@ export interface VulnData {
   generated_at: string;
   kelurahan: Record<string, VulnRow>;
 }
+
+export type SarMethod = "otsu" | "unet" | "gfm";
+
+/** Pixel or kelurahan confusion scores; null where a denominator is zero. */
+interface Scores {
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+  csi: number | null;
+}
+
+/** web/src/data/validation.json, written by `python -m floodlens validate`. */
+export interface Validation {
+  method_version: string;
+  generated_at: string;
+  stage1: (Scores & { method: SarMethod })[];
+  stage2: (Scores & { event: string; method: SarMethod; n_scored: number })[];
+  agreement: {
+    event: string;
+    pass_time: string;
+    method: SarMethod;
+    valid_share: number | null;
+    csi_vs_gfm: number | null;
+  }[];
+  status: {
+    event: string;
+    n_kelurahan: number;
+    n_truth: number;
+    n_flagged: number;
+    hit_rate: number | null;
+    precision: number | null;
+    false_alarm_rate: number | null;
+    lead_time_h: number | null;
+    n_lead: number;
+  }[];
+  sar_mask: SarMethod;
+}

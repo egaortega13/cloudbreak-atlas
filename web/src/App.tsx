@@ -4,7 +4,9 @@ import { AlertRail } from "./components/AlertRail";
 import { KpiStrip } from "./components/KpiStrip";
 import { Legend, VulnLegend } from "./components/Legend";
 import { MapView, type Mode } from "./components/MapView";
+import { MethodTab } from "./components/MethodTab";
 import { SatelliteBanner } from "./components/SatelliteBanner";
+import { TabBar, type Tab } from "./components/TabBar";
 import { TopBar } from "./components/TopBar";
 import { loadGeo, loadNow, loadVuln } from "./data";
 import { getLang, setLang, t, type Lang } from "./i18n";
@@ -34,6 +36,7 @@ export default function App() {
   const [mode, setMode] = useState<Mode>("map");
   const [error, setError] = useState(false);
   const [focus, setFocus] = useState<Alert | null>(null);
+  const [tab, setTab] = useState<Tab>("now");
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -56,11 +59,14 @@ export default function App() {
   };
 
   return (
-    <div className="app">
-      <TopBar lang={lang} generatedAt={data?.generated_at ?? null} onToggleLang={toggleLang} />
-      {error && <p className="state error">{t(lang, "error")}</p>}
-      {!data && !error && <p className="state">{t(lang, "loading")}</p>}
-      {data && (
+    <div className={tab === "method" ? "app method-view" : "app"}>
+      <TopBar lang={lang} generatedAt={data?.generated_at ?? null} onToggleLang={toggleLang}>
+        <TabBar tab={tab} lang={lang} onTab={setTab} />
+      </TopBar>
+      {tab === "method" && <MethodTab lang={lang} />}
+      {tab === "now" && error && <p className="state error">{t(lang, "error")}</p>}
+      {tab === "now" && !data && !error && <p className="state">{t(lang, "loading")}</p>}
+      {tab === "now" && data && (
         <>
           <KpiStrip data={data} lang={lang} />
           <main className="body">

@@ -149,3 +149,18 @@ for (const [width, height] of [
     await expect(pop).toHaveCount(0);
   });
 }
+
+for (const width of [1440, 375]) {
+  test(`method tab shows the sar tables at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width > 1000 ? 900 : 800 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Metode" }).click();
+    const method = page.getByTestId("method");
+    await expect(method.locator("table").filter({ hasText: "CSI" }).first()).toBeVisible();
+    await expect(page.getByTestId("sar-mask")).not.toBeEmpty();
+    await expect(page.getByTestId("disclaimer")).toBeVisible();
+    await page.screenshot({ path: `test-results/method-${width}.png`, fullPage: true });
+    await page.getByRole("tab", { name: "Sekarang" }).click();
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  });
+}

@@ -510,3 +510,111 @@ button {
   background: none;
   font-size: inherit;
 }
+
+/* Tabs sit in the top bar, so the disclaimer stays on screen in every view. */
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+.tab {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.tab.active {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Method view: topbar + one scrolling column of tables. */
+.app.method-view {
+  grid-template-rows: auto 1fr;
+}
+.method {
+  overflow-y: auto;
+  padding: 20px 24px 40px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+.method h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.method h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.method section > p.muted {
+  margin-bottom: 8px;
+}
+.method table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+.method th,
+.method td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+.method th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+.method .num {
+  text-align: right;
+}
+.method tr.total td {
+  border-top: 1px solid var(--muted);
+  font-weight: 500;
+}
+.method tr.chosen td:first-child,
+.method tr.total.chosen td:nth-child(2) {
+  box-shadow: inset 3px 0 0 var(--focus);
+}
+.method section {
+  overflow-x: auto; /* wide tables scroll sideways on a phone */
+}
+.method section + section {
+  margin-top: 28px;
+}
+.limits {
+  margin: 4px 0 12px;
+  padding-left: 18px;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+.method-links {
+  display: flex;
+  gap: 16px;
+}
+.method-links a {
+  color: var(--focus);
+}
+@media (max-width: 1023px) {
+  .method {
+    padding: 16px 12px 32px;
+  }
+}

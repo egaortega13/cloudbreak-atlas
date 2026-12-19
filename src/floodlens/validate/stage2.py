@@ -102,7 +102,8 @@ def stage2(settings: Settings, event_ids: list[str] | None = None) -> pd.DataFra
 
 
 def agreement(event_ids: list[str] | None = None) -> pd.DataFrame:
-    """Pixel CSI of each own mask against GFM, over pixels both assessed."""
+    """Per pass and own method: the share of the AOI grid it assessed, and its pixel CSI
+    against GFM over pixels both assessed."""
     rows = []
     for eid in event_ids or list(load_events()):
         sar_dir = Path(event_lake(eid)) / "sar"
@@ -123,6 +124,7 @@ def agreement(event_ids: list[str] | None = None) -> pd.DataFrame:
                 inter = int(((a == 1) & (g == 1) & both).sum())
                 union = int((((a == 1) | (g == 1)) & both).sum())
                 rows.append({"event": eid, "pass_time": p.time, "method": m,
+                             "valid_share": float((a != 255).mean()),
                              "pixels_both": int(both.sum()),
                              "csi_vs_gfm": inter / union if union else None})  # fmt: skip
     return pd.DataFrame(rows)
