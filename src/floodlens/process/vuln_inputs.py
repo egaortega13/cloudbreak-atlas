@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+import duckdb
 import geopandas as gpd
 import httpx
 import numpy as np
@@ -82,3 +83,69 @@ def fetch_worldpop_band(name: str, dest: Path) -> Path:
     finally:
         os.remove(national)
     return out
+
+
+OVERTURE = "s3://overturemaps-us-west-2/release/{release}/theme={theme}/type={type}/*"
+
+
+def fetch_overture(
+    con: duckdb.DuckDBPyConnection,
+    release: str,
+    bbox: tuple[float, float, float, float],
+    dest: Path = Path("data/lake/static"),
+) -> tuple[Path, Path]:
+    """AOI buildings (centroid + footprint area in EPSG:32748) and places (basic category)."""
+    con.execute("SET s3_region = 'us-west-2'")
+    xmin, ymin, xmax, ymax = bbox
+    where = (
+        f"bbox.xmin < {xmax} and bbox.xmax > {xmin} and bbox.ymin < {ymax} and bbox.ymax > {ymin}"
+    )
+    src = OVERTURE.format(release=release, theme="buildings", type="building")
+    buildings, places = dest / "overture_buildings.parquet", dest / "overture_places.parquet"
+    con.execute(f"""
+        copy (
+            select id,
+                   ST_Area(ST_Transform(geometry, 'OGC:CRS84', 'EPSG:32748', true)) as area_m2,
+                   ST_Centroid(geometry) as geometry
+            from read_parquet('{src}', hive_partitioning = false) where {where}
+        ) to '{buildings}' (format parquet, compression zstd)
+    """)
+    src = OVERTURE.format(release=release, theme="places", type="place")
+    con.execute(f"""
+        copy (
+            select id, basic_category as category, geometry
+            from read_parquet('{src}', hive_partitioning = false) where {where}
+        ) to '{places}' (format parquet, compression zstd)
+    """)
+    return buildings, places
+
+
+def _per_kelurahan(points: gpd.GeoDataFrame, kelurahan: gpd.GeoDataFrame) -> pd.DataFrame:
+    """Points tagged with the `code` of the kelurahan that contains them (others dropped)."""
+    joined = gpd.sjoin(points.to_crs(kelurahan.crs), kelurahan[["code", "geometry"]], "inner")
+    return pd.DataFrame(joined.drop(columns="geometry"))
+
+
+def building_indicators(
+    buildings: gpd.GeoDataFrame, kelurahan: gpd.GeoDataFrame, small_m2: float
+) -> pd.DataFrame:
+    """Building count, footprint and share of small buildings (< small_m2) per kelurahan."""
+    b = _per_kelurahan(buildings, kelurahan).assign(small=lambda d: d["area_m2"] < small_m2)
+    g = b.groupby("code").agg(
+        n_buildings=("area_m2", "size"), footprint_m2=("area_m2", "sum"), small=("small", "mean")
+    )
+    out = g.rename(columns={"small": "small_share"}).reindex(kelurahan["code"], fill_value=0)
+    return out.astype(
+        {"n_buildings": "int64", "footprint_m2": "float64", "small_share": "float64"}
+    ).reset_index()
+
+
+def facility_counts(
+    places: gpd.GeoDataFrame, kelurahan: gpd.GeoDataFrame, categories: dict[str, list[str]]
+) -> pd.DataFrame:
+    """Number of places per kelurahan whose category is in each facility group."""
+    p = _per_kelurahan(places, kelurahan)
+    out = pd.DataFrame(index=pd.Index(kelurahan["code"], name="code"))
+    for group, cats in categories.items():
+        out[group] = p[p["category"].isin(cats)].groupby("code").size()
+    return out.fillna(0).astype("int64").reset_index()

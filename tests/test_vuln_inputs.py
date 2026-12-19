@@ -5,9 +5,16 @@ import numpy as np
 import pytest
 import rasterio
 from rasterio.transform import from_origin
-from shapely.geometry import box
+from shapely.geometry import Point, box
 
-from floodlens.process.vuln_inputs import WORLDPOP_BANDS, population_indicators, zonal_sum
+from floodlens.process.vuln_inputs import (
+    WORLDPOP_BANDS,
+    building_indicators,
+    facility_counts,
+    population_indicators,
+    zonal_sum,
+)
+from floodlens.process.vulnerability import load_vulnerability_method
 
 NODATA = -99999.0
 
@@ -56,3 +63,46 @@ def test_population_indicators_columns(tmp_path: Path) -> None:
     assert (row["female"], row["male"], row["pop"]) == (8, 8, 16)
     assert row["under5"] == 16  # t_00 + t_01
     assert row["over65"] == 48  # t_65 ... t_90
+
+
+def _points(xy: list[tuple[float, float]], **cols: list) -> gpd.GeoDataFrame:
+    return gpd.GeoDataFrame(cols, geometry=[Point(x, y) for x, y in xy], crs="EPSG:4326")
+
+
+def test_small_share() -> None:
+    west = [(106.805, -6.105), (106.806, -6.106), (106.807, -6.107)]
+    buildings = _points(west, id=["a", "b", "c"], area_m2=[20.0, 30.0, 200.0])
+    out = building_indicators(buildings, _two_kelurahan(), small_m2=40).set_index("code")
+    assert list(out.columns) == ["n_buildings", "footprint_m2", "small_share"]
+    assert out.loc["31.71.01.1001", "n_buildings"] == 3
+    assert out.loc["31.71.01.1001", "footprint_m2"] == pytest.approx(250.0)
+    assert out.loc["31.71.01.1001", "small_share"] == pytest.approx(2 / 3)
+
+
+def test_kelurahan_without_buildings_is_zero() -> None:
+    buildings = _points([(106.805, -6.105)], id=["a"], area_m2=[20.0])
+    out = building_indicators(buildings, _two_kelurahan(), small_m2=40).set_index("code")
+    assert out.loc["31.71.01.1002"].tolist() == [0, 0.0, 0.0]
+
+
+def test_facility_counts_by_category() -> None:
+    places = _points(
+        [(106.805, -6.105), (106.806, -6.106), (106.825, -6.105), (106.826, -6.106)],
+        id=list("abcd"),
+        category=["school", "hospital", "school", "restaurant"],
+    )
+    cats = {"public": ["school"], "critical": ["hospital"]}
+    out = facility_counts(places, _two_kelurahan(), cats).set_index("code")
+    assert out.loc["31.71.01.1001"].tolist() == [1, 1]
+    assert out.loc["31.71.01.1002"].tolist() == [1, 0]
+
+
+def test_overture_fixture_counts(kelurahan_gdf: gpd.GeoDataFrame) -> None:
+    fixtures = Path(__file__).parent / "fixtures" / "overture"
+    kel = kelurahan_gdf
+    b = building_indicators(gpd.read_parquet(fixtures / "buildings.parquet"), kel, small_m2=40)
+    assert b.set_index("code").loc["31.71.01.1001", "n_buildings"] == 200
+    assert b["small_share"].between(0, 1).all()
+    cats = load_vulnerability_method()["facility_categories"]
+    f = facility_counts(gpd.read_parquet(fixtures / "places.parquet"), kel, cats)
+    assert list(f.columns) == ["code", "public", "critical"]

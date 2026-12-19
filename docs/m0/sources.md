@@ -117,3 +117,10 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
 - **GRDP at current prices, 2024 (very preliminary):** *Produk Domestik Regional Bruto Kabupaten/Kota di Indonesia 2020–2024*, Tabel 11 (DKI), 12 (Jawa Barat), 16 (Banten); billion rupiah × 10⁹.
 - **Disability, 2022:** *Potret Penyandang Disabilitas di Indonesia: Hasil Long Form SP2020*, Lampiran 11 p. 119: type 3 ("a lot of difficulty or cannot", the Washington Group cut-off), age 5+, **province level only** (DKI 1.37 %, Jawa Barat 1.22 %, Banten 0.95 %).
 - Kemendagri codes: 31.71 Jakarta Pusat, 31.72 Utara, 31.73 Barat, 31.74 Selatan, 31.75 Timur.
+
+## Overture buildings and places (M1.5, 2026-12-19)
+- Release **2026-12-16.0**, pinned in `config/sources.yaml` `overture.release`. `fetch_overture` reads `s3://overturemaps-us-west-2/release/<release>/theme={buildings,places}/…` anonymously (region us-west-2) with a predicate on the `bbox` struct, so DuckDB skips the row groups outside the AOI.
+- **Buildings:** 9,445,287 in the AOI bbox, kept as centroid points plus `area_m2` (footprint area in EPSG:32748), not as polygons, so the per-kelurahan join fits in 16 GB RAM. `overture_buildings.parquet` is 385 MB. Median footprint 65 m², mean 102 m²; 25.7 % are under 40 m².
+- **Places:** 524,764 (`id`, `category` = `basic_category`, point); `overture_places.parquet` is 17.5 MB. `basic_category` is the stable category field in current releases (the old `categories` struct is gone). The facility groups are in `config/method/vulnerability_v1.yaml` `facility_categories`.
+- Run time 404 s for both themes on home broadband.
+- Licences: buildings ODbL, places CDLA-Permissive 2.0.

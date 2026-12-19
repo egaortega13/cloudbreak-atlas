@@ -113,6 +113,13 @@ sources:
     latency: yearly
     licence: CC BY 4.0
     status: verified
+  overture:
+    url: https://docs.overturemaps.org/release/latest/
+    access: GeoParquet on S3 (s3://overturemaps-us-west-2), bbox-filtered DuckDB read
+    latency: monthly releases
+    licence: buildings ODbL; places CDLA-Permissive-2.0
+    release: 2026-12-16.0  # pinned; bump deliberately, rebuild vulnerability
+    status: verified
   protomaps_basemap:
     url: https://build.protomaps.com
     access: PMTiles extract
