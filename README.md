@@ -34,9 +34,11 @@ Live site: https://cloudbreak-atlas.pages.dev
 
 The full design is in [PRD.md §8](PRD.md#8-architecture).
 
-## Method (v0)
+## Method
 
 The status rules combine BPBD gauge *siaga*, PetaBencana reports, BMKG warnings, IMERG rainfall over 3 h and 24 h, and the Copernicus GFM flood fraction per kelurahan. Thresholds live in [`config/method/`](config/method), each with its reason. See [PRD.md §9](PRD.md#9-analysis-method-v1).
+
+**Validation (M2).** Four past floods (Jan 2020, Feb 2021, Mar 2025, Jan 2026) were replayed hour by hour. On the same events we compared three Sentinel-1 flood masks: Otsu change detection, a U-Net trained on Sen1Floods11, and Copernicus GFM. The three tied on the open land radar can see, so method v1 keeps GFM; the live hourly job runs v0, whose output is the same. The status catches most kelurahan that had crowd reports, but none of the ones known only from news. The report, with all tables and limitations, is [docs/validation/report.md](docs/validation/report.md); the site's **Metode** tab shows the same numbers.
 
 The **Kerentanan** (flood vulnerability) layer ranks kelurahan with the Perka BNPB 2/2012 index; it shows vulnerability, not risk. Method and deviations: [docs/method.md](docs/method.md); sanity check against the official slum-RW list: [docs/validation/vulnerability_sanity.md](docs/validation/vulnerability_sanity.md).
 
@@ -101,5 +103,5 @@ CI runs all of these on every push ([.github/workflows/ci.yml](.github/workflows
 - **M1:** hourly "Sekarang" (Now) dashboard, live on the public URL.
 - **M1.5:** flood vulnerability per kelurahan (Perka BNPB 2/2012).
 - **M2:** our own Sentinel-1 flood mask, validated against past events.
-- **M3:** history, compare and method tabs; area drawing; tablet and mobile layouts.
+- **M3:** history and compare tabs; area drawing; tablet and mobile layouts.
 - **M4:** launch polish.
