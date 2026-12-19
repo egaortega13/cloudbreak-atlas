@@ -1,0 +1,39 @@
+name: deploy-web
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/deploy-web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-web
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: >-
+          : "${VITE_DATA_BASE_URL:?set repo variable DATA_BASE_URL}"
+          "${VITE_STATIC_BASE_URL:?set repo variable STATIC_BASE_URL}"
+          && npm run build
+        env:
+          VITE_DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
+          VITE_STATIC_BASE_URL: ${{ vars.STATIC_BASE_URL }}
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.R2_ACCOUNT_ID }}
+          command: pages deploy web/dist --project-name=cloudbreak-atlas --branch=main

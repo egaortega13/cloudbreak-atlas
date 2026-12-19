@@ -1,0 +1,51 @@
+name: hourly
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency: hourly
+
+permissions:
+  contents: read
+  actions: write # keepalive: re-enable this workflow so GitHub's 60-day idle rule never stops it
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FLOODLENS_LAKE: r2://floodlens-lake
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_PUBLIC_BUCKET: ${{ secrets.R2_PUBLIC_BUCKET }}
+      GFM_USER: ${{ secrets.GFM_USER }}
+      GFM_PASS: ${{ secrets.GFM_PASS }}
+      EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --no-dev
+      # exit 1 also means "one source failed": publish anyway, its chip shows stale.
+      # A crash leaves no dist/public, so the upload below fails the job.
+      - run: uv run python -m floodlens hourly || echo "::warning::partial ingest"
+      - name: Upload public data to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: >-
+          aws s3 sync dist/public "s3://$R2_PUBLIC_BUCKET/data"
+          --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          --cache-control "max-age=300" --only-show-errors
+      - name: Keepalive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/hourly.yml/enable"

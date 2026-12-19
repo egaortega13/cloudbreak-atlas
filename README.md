@@ -1,0 +1,81 @@
+# Cloudbreak Atlas
+
+A near real-time flood monitor for Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Every hour it combines satellite rainfall, river and floodgate water levels, crowd flood reports, BMKG nowcast warnings and Sentinel-1 flood maps. For each of the 1,505 kelurahan/desa it shows where flooding is indicated now, how confident that indication is, and how old each data source is. The dashboard is in Bahasa Indonesia by default, with English available.
+
+It is a spatial-data-engineering portfolio project: a tested, reproducible pipeline that keeps the site updating while the developer's laptop is off.
+
+> **Not an official warning.** For official information, follow BPBD DKI Jakarta and BMKG.
+
+Live site: _coming with the first deploy_.
+
+## How to read the map
+
+- **Colour** shows our derived status per kelurahan: no indication, rain watch, flood indicated or flood confirmed. These are our own labels, not BPBD's *siaga* levels.
+- **Confidence** (low / medium / high) shows how many independent sources agree and how fresh they are.
+- **Data-age chips** show when each source last delivered data. A stale source is marked as stale, never hidden.
+- **Satellite layer:** when no recent Sentinel-1 image exists, the map says so. A grey map means "no image", not "safe".
+
+## Architecture
+
+```
+ Sources ──► INGEST (Python CLI, pandera checks) ──► BRONZE Parquet (hourly partitions, R2)
+                                                          │  dbt-duckdb + DuckDB spatial
+                                                          ▼
+                                              SILVER ──► GOLD marts (+ method_version)
+                                                          ▼
+                                 PUBLISH: small JSON + PMTiles ──► Cloudflare R2
+                                                          ▼
+                                          Cloudflare Pages (Vite + MapLibre)
+```
+
+- **One CLI:** `python -m floodlens <task>`, called by every scheduler. No logic lives in workflow files.
+- **Always-on:** a GitHub Actions cron runs `hourly` every hour (ingest → dbt → publish to R2).
+- **Airflow (M2):** Airflow 3 in Docker runs the full, backfill and heavy jobs (the SAR method) on the developer's laptop. It is not running 24/7 in public; GitHub Actions does the always-on part.
+
+The full design is in [PRD.md §8](PRD.md#8-architecture).
+
+## Method (v0)
+
+The status rules combine BPBD gauge *siaga*, PetaBencana reports, BMKG warnings, IMERG rainfall over 3 h and 24 h, and the Copernicus GFM flood fraction per kelurahan. Thresholds live in [`config/method/`](config/method), each with its reason. See [PRD.md §9](PRD.md#9-analysis-method-v1).
+
+## Sources and licences
+
+| Source | Used for | Licence / terms |
+|---|---|---|
+| NASA GPM IMERG Early (GES DISC) | Rainfall | NASA open data |
+| BPBD DKI Jakarta water levels | River and floodgate gauges | Used with credit to BPBD DKI Jakarta / Dinas SDA |
+| PetaBencana.id | Crowd flood reports | CC BY-NC 4.0 |
+| BMKG nowcast (CAP) | Heavy-rain warnings | Free, credit BMKG |
+| Copernicus GFM | Sentinel-1 flood extent | Copernicus free and open |
+| HDX COD-AB, Kemendagri code list | Kelurahan boundaries and codes | CC BY-IGO; MIT |
+| Protomaps (OpenStreetMap) | Basemap | ODbL |
+
+The full table with access details is in [PRD.md §7](PRD.md#7-data-sources).
+
+## Local development
+
+```bash
+uv sync                               # Python 3.12
+cp .env.example .env                  # add your own credentials
+uv run python -m floodlens hourly     # writes data/lake and dist/public
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+## Tests
+
+```bash
+uv run ruff check . && uv run mypy src && uv run sqlfluff lint dbt/models && uv run pytest
+uv run pytest -m live tests/live      # calls the real sources
+npm --prefix web run lint && npm --prefix web test && npm --prefix web run e2e
+```
+
+CI runs all of these on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Roadmap
+
+- **M1:** hourly "Sekarang" (Now) dashboard, live on the public URL.
+- **M1.5:** flood vulnerability per kelurahan (Perka BNPB 2/2012).
+- **M2:** our own Sentinel-1 flood mask, validated against past events.
+- **M3:** history, compare and method tabs; area drawing; tablet and mobile layouts.
+- **M4:** launch polish.
