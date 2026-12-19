@@ -23,6 +23,7 @@ M2_TASKS = (
     "train-unet",
     "validate-stage1",
     "sar-event",
+    "build-truth",
 )
 
 

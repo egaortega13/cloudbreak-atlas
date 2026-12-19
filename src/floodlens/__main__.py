@@ -18,6 +18,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("validate-stage1", help="score Otsu and U-Net on Sen1Floods11 test")
     sar_event = sub.add_parser("sar-event", help="run the SAR methods on one validation event")
     sar_event.add_argument("event_id")
+    truth = sub.add_parser("build-truth", help="build one event's flood truth table")
+    truth.add_argument("event_id")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -63,6 +65,12 @@ def main(argv: list[str] | None = None) -> int:
         from floodlens.process.sar_event import run_sar_event
 
         print(f"sar-event {args.event_id}: {run_sar_event(args.event_id, settings)} rows")
+    elif args.task == "build-truth":
+        from floodlens.lake import connect, read_static_gdf
+        from floodlens.validate.truth import build_truth
+
+        kelurahan = read_static_gdf(connect(settings), settings, "kelurahan")
+        print(build_truth(args.event_id, kelurahan))
     elif args.task == "ingest":
         from floodlens.lake import connect
 
