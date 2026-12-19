@@ -201,3 +201,33 @@ unit_tests:
         - {kelurahan_code: 'k1', poverty_pct_proxy: 4.0}
         - {kelurahan_code: 'k2', poverty_pct_proxy: 12.0}
         - {kelurahan_code: 'k3', poverty_pct_proxy: 5.0}
+  - name: sat_source_follows_sar_mask_otsu
+    model: int_sat_kelurahan
+    overrides:
+      vars: {sar_mask: otsu, run_ts: '2026-01-18T12:00:00+00:00', gfm_max_age_hours: 72, observed_share_min: 0.5}
+    given:
+      - input: ref('stg_gfm_kelurahan')
+        rows:
+          - {kelurahan_code: 'k1', flood_fraction: 0.9, flooded_m2: 90000, acquired_at: '2026-01-18 11:15:00+00'}
+      - input: ref('stg_sar_kelurahan')
+        rows:
+          - {kelurahan_code: 'k1', method: otsu, flood_fraction: 0.2, flooded_m2: 20000, observed_share: 0.8, acquired_at: '2026-01-18 11:15:00+00'}
+          - {kelurahan_code: 'k1', method: unet, flood_fraction: 0.4, flooded_m2: 40000, observed_share: 0.8, acquired_at: '2026-01-18 11:15:00+00'}
+          - {kelurahan_code: 'k2', method: otsu, flood_fraction: 0.5, flooded_m2: 50000, observed_share: 0.3, acquired_at: '2026-01-18 11:15:00+00'}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', flood_fraction: 0.2, flooded_m2: 20000}
+  - name: sat_source_follows_sar_mask_gfm
+    model: int_sat_kelurahan
+    overrides:
+      vars: {sar_mask: gfm, run_ts: '2026-01-18T12:00:00+00:00', gfm_max_age_hours: 72}
+    given:
+      - input: ref('stg_gfm_kelurahan')
+        rows:
+          - {kelurahan_code: 'k1', flood_fraction: 0.9, flooded_m2: 90000, acquired_at: '2026-01-18 11:15:00+00'}
+      - input: ref('stg_sar_kelurahan')
+        rows:
+          - {kelurahan_code: 'k1', method: otsu, flood_fraction: 0.2, flooded_m2: 20000, observed_share: 0.8, acquired_at: '2026-01-18 11:15:00+00'}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', flood_fraction: 0.9, flooded_m2: 90000}

@@ -60,9 +60,9 @@ def parse_subset(text: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["cell_lon", "cell_lat", "mm_per_h"])
 
 
-def fetch(since: datetime, known: set[pd.Timestamp]) -> pd.DataFrame:
-    """AOI cells for every half-hour that ended after `since` and is not in `known`
-    (rain_mm = mm/h x 0.5)."""
+def fetch(since: datetime, known: set[pd.Timestamp], until: datetime | None = None) -> pd.DataFrame:
+    """AOI cells for every half-hour that ended after `since` (and by `until`, for an event
+    replay) and is not in `known` (rain_mm = mm/h x 0.5)."""
     headers = {"Authorization": f"Bearer {_token()}"}
     (lo0, lo1), (la0, la1) = aoi_indices(load_aoi())
     ce = (
@@ -71,7 +71,12 @@ def fetch(since: datetime, known: set[pd.Timestamp]) -> pd.DataFrame:
     )
     frames = []
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers=headers) as client:
-        for g in probes.search_imerg_early(page_size=PAGE_SIZE):
+        granules = (
+            probes.search_imerg_early(page_size=PAGE_SIZE)
+            if until is None
+            else probes.search_imerg_early(page_size=2000, start=since, end=until)
+        )
+        for g in granules:
             # CMR ends half-hours at hh:29:59.999 / hh:59:59.999; store the exact boundary.
             end = pd.Timestamp(g["end"]).ceil("min")
             if end <= pd.Timestamp(since) or end in known or not g["opendap"]:

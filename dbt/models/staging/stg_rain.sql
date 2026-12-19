@@ -13,5 +13,8 @@ select
     round(cell_lat, 2) as cell_lat,
     case when isnan(rain_mm) or rain_mm < 0 then null else rain_mm end as rain_mm
 from src
-where obs_end > {{ run_ts() }} - interval 8 day and obs_end <= {{ run_ts() }}
+-- An event replay hides each half-hour until IMERG Early would have published it.
+where
+    obs_end > {{ run_ts() }} - interval 8 day
+    and obs_end <= {{ run_ts() }} - to_hours({{ var("replay_rain_latency_hours", 0) }})
 qualify row_number() over (partition by cell_lon, cell_lat, obs_end order by run_ts desc) = 1

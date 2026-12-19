@@ -190,14 +190,24 @@ def parse_imerg_granules(body: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def search_imerg_early(page_size: int = 100) -> list[dict[str, Any]]:
-    """Newest NASA IMERG Early half-hourly granules (V07). Listing is anonymous;
-    the data URLs need an Earthdata Login token."""
-    body = _get(
-        CMR_GRANULES,
-        short_name="GPM_3IMERGHHE",
-        version="07",
-        sort_key="-start_date",
-        page_size=page_size,
-    ).json()
-    return parse_imerg_granules(body)
+def search_imerg_early(
+    page_size: int = 100, start: datetime | None = None, end: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Newest NASA IMERG Early half-hourly granules (V07), or with start/end every granule
+    in that range (paged until exhausted). Listing is anonymous; the data URLs need an
+    Earthdata Login token."""
+    params: dict[str, Any] = {
+        "short_name": "GPM_3IMERGHHE", "version": "07", "sort_key": "-start_date",
+        "page_size": page_size,
+    }  # fmt: skip
+    if start is None or end is None:
+        return parse_imerg_granules(_get(CMR_GRANULES, **params).json())
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    params["temporal"] = f"{start:{fmt}},{end:{fmt}}"
+    rows: list[dict[str, Any]] = []
+    for page in range(1, 1000):
+        items = parse_imerg_granules(_get(CMR_GRANULES, page_num=page, **params).json())
+        rows += items
+        if len(items) < page_size:
+            break
+    return rows

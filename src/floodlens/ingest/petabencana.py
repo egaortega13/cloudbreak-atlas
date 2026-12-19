@@ -1,5 +1,6 @@
 """PetaBencana.id crowd flood reports (CC BY-NC 4.0) -> bronze petabencana_reports."""
 
+from datetime import datetime
 from typing import Any
 
 import duckdb
@@ -46,6 +47,22 @@ def parse_reports(fc: dict[str, Any]) -> pd.DataFrame:
 
 def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
     parts = [parse_reports(probes.fetch_petabencana_reports(a, seconds=WINDOW_S)) for a in ADMINS]
+    df = ReportsSchema.validate(
+        pd.concat(parts).drop_duplicates("report_id").reset_index(drop=True)
+    )
+    write_bronze(con, settings, "petabencana_reports", df)
+    return len(df)
+
+
+def ingest_archive(
+    settings: Settings, con: duckdb.DuckDBPyConnection, start: datetime, end: datetime
+) -> int:
+    """Past reports between start and end (event replay) -> this run's bronze partition."""
+    fmt = "%Y-%m-%dT%H:%M:%S+0000"
+    parts = [
+        parse_reports(probes.fetch_petabencana_archive(a, f"{start:{fmt}}", f"{end:{fmt}}"))
+        for a in ADMINS
+    ]
     df = ReportsSchema.validate(
         pd.concat(parts).drop_duplicates("report_id").reset_index(drop=True)
     )

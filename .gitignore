@@ -32,4 +32,4 @@ web/playwright-report/
 dbt/.user.yml
 
 # trained model checkpoints (too large for git)
-models/
+/models/

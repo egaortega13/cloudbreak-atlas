@@ -25,6 +25,7 @@ M2_TASKS = (
     "sar-event",
     "build-truth",
     "validate-stage2",
+    "backfill",
 )
 
 

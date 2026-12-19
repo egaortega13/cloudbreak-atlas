@@ -4,7 +4,7 @@ import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
 # M2 tasks read the v1 method (SAR thresholds)
-V1_TASKS = {"build-sar-masks", "validate-stage1", "sar-event", "validate-stage2"}
+V1_TASKS = {"build-sar-masks", "validate-stage1", "sar-event", "validate-stage2", "backfill"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,6 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     sar_event.add_argument("event_id")
     truth = sub.add_parser("build-truth", help="build one event's flood truth table")
     truth.add_argument("event_id")
+    backfill = sub.add_parser("backfill", help="replay one validation event hour by hour (v1)")
+    backfill.add_argument("event_id")
+    backfill.add_argument("--step-hours", type=int, default=1)
     sub.add_parser(
         "validate-stage2", help="score all SAR methods per kelurahan; choose the v1 mask"
     )
@@ -74,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
 
         kelurahan = read_static_gdf(connect(settings), settings, "kelurahan")
         print(build_truth(args.event_id, kelurahan))
+    elif args.task == "backfill":
+        from floodlens.backfill import backfill as run_backfill
+
+        print(run_backfill(args.event_id, args.step_hours))
     elif args.task == "validate-stage2":
         import pandas as pd
 

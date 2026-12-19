@@ -55,14 +55,7 @@ reports as (
 ),
 
 gfm as (
-    select
-        kelurahan_code,
-        flood_fraction,
-        flooded_m2,
-        acquired_at
-    from {{ ref("stg_gfm_kelurahan") }}
-    where acquired_at >= {{ run_ts() }} - to_hours({{ var("gfm_max_age_hours") }})
-    qualify row_number() over (partition by kelurahan_code order by acquired_at desc) = 1
+    select * from {{ ref("int_sat_kelurahan") }}
 )
 
 select
