@@ -230,9 +230,9 @@ test("right rail shows the area chart and pill tabs", async ({ page }) => {
   await expect(rail.getByTestId("breakdown")).toHaveCount(0);
   await page.screenshot({ path: "test-results/right-rail-1440.png" });
 
-  const area = rail.getByLabel("Kab/kota");
+  const area = page.getByLabel("Kab/kota");
   await expect(area.locator("option")).toHaveText([
-    "Semua Jabodetabek",
+    "Semua kab/kota",
     "Kota Adm. Jakarta Pusat",
     "Kota Adm. Jakarta Selatan",
     "Kota Bekasi",
@@ -289,5 +289,76 @@ test.describe("popover", () => {
     await expect(page.getByTestId("popover")).toHaveCount(0);
     await expect(page.getByTestId("ring-marker")).toHaveCount(0);
     await expect(card).toBeFocused();
+  });
+});
+
+/** Screen point of a lon/lat on the initial view: the map opens fitted to the AOI box. */
+async function lonLatPx(page: Page, lon: number, lat: number) {
+  const r = await page.locator(".maplibregl-canvas").boundingBox();
+  if (!r) throw new Error("no map canvas");
+  const mx = (x: number) => (x + 180) / 360;
+  const my = (y: number) =>
+    (1 - Math.log(Math.tan(Math.PI / 4 + (y * Math.PI) / 360)) / Math.PI) / 2;
+  const [w, s, e, n] = [106.3, -6.9, 107.3, -5.9];
+  const scale = Math.min(r.width / (mx(e) - mx(w)), r.height / (my(s) - my(n)));
+  return {
+    x: r.x + r.width / 2 + (mx(lon) - (mx(w) + mx(e)) / 2) * scale,
+    y: r.y + r.height / 2 + (my(lat) - (my(s) + my(n)) / 2) * scale,
+  };
+}
+
+async function drawBox(page: Page, [w, s, e, n]: [number, number, number, number]) {
+  await page.getByRole("button", { name: "Gambar area" }).click();
+  const a = await lonLatPx(page, w, n);
+  const b = await lonLatPx(page, e, s);
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.move(b.x, b.y, { steps: 5 });
+  await page.mouse.click(b.x, b.y);
+}
+
+test.describe("aoi", () => {
+  test("drawing a box updates the KPIs", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("2");
+    await page.waitForTimeout(500);
+    // Gambir only (status 1): no kelurahan at Indikasi banjir or worse.
+    await drawBox(page, [106.8, -6.195, 106.835, -6.16]);
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("0");
+    await expect(page.getByTestId("aoi-label")).toContainText("A–D");
+    await expect(page.getByTestId("popover")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/aoi-box-1440.png" });
+  });
+
+  test("a box over the sea shows dashes and the empty state", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForTimeout(500);
+    // No fixture kelurahan there (and clear of the map's buttons).
+    await drawBox(page, [107.15, -6.6, 107.25, -6.5]);
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText(/^—/);
+    await expect(page.getByTestId("kpi-reports").locator(".kpi-value")).toHaveText(/^—/);
+    await expect(page.getByTestId("right-rail")).toContainText("Tidak ada kelurahan di area ini");
+  });
+
+  test("picking a kabkota filters the kpis", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Kab/kota").selectOption("Kota Bekasi");
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("0");
+    await page.getByLabel("Kab/kota").selectOption("Kota Adm. Jakarta Selatan");
+    await expect(page.getByLabel("Kecamatan").locator("option")).toHaveText([
+      "Semua kecamatan",
+      "Tebet",
+    ]);
+    await page.getByLabel("Kecamatan").selectOption("Tebet");
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("2");
+    await expect(page.getByTestId("kpi-reports").locator(".kpi-value")).toHaveText("3");
+  });
+
+  test("reset returns to all", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Kab/kota").selectOption("Kota Bekasi");
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("0");
+    await page.getByRole("button", { name: "Seluruh Jabodetabek" }).click();
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("2");
+    await expect(page.getByLabel("Kab/kota")).toHaveValue("");
   });
 });

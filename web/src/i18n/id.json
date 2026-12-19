@@ -109,8 +109,6 @@
   "rail.title": "Area pantauan",
   "rail.affected": "Area terdampak",
   "rail.rain": "Hujan / Pos air",
-  "rail.area": "Kab/kota",
-  "rail.area.all": "Semua Jabodetabek",
   "rail.source": "Sumber",
   "rail.source.all": "Semua",
   "rail.source.reports": "Laporan warga",
@@ -128,5 +126,14 @@
   "pop.coords": "Koordinat",
   "pop.age": "Waktu data",
   "pop.source": "Sumber",
-  "pop.hand.hint": "Height Above Nearest Drainage: tinggi di atas saluran air terdekat. Makin rendah, makin mudah tergenang."
+  "pop.hand.hint": "Height Above Nearest Drainage: tinggi di atas saluran air terdekat. Makin rendah, makin mudah tergenang.",
+  "aoi.title": "Area pantauan",
+  "aoi.draw": "Gambar area",
+  "aoi.kabkota": "Kab/kota",
+  "aoi.kabkota.all": "Semua kab/kota",
+  "aoi.kecamatan": "Kecamatan",
+  "aoi.kecamatan.all": "Semua kecamatan",
+  "aoi.reset": "Seluruh Jabodetabek",
+  "aoi.box": "Area A–D",
+  "aoi.count": "{n} kelurahan"
 }

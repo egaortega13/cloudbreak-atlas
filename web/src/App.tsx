@@ -165,6 +165,10 @@ export default function App() {
                 onMode={setMode}
                 overlayLegend={!narrow}
                 focus={focus}
+                aoi={aoi}
+                onAoi={setAoi}
+                aoiCount={codes.length}
+                places={live.places}
                 onPick={(code, at) => setSelected({ id: `kel:${code}`, at })}
                 onClose={closeFocus}
                 lang={lang}
@@ -179,8 +183,6 @@ export default function App() {
                   codes={codes}
                   hour={view.i}
                   lang={lang}
-                  aoi={aoi}
-                  onAoi={setAoi}
                   source={source}
                   onSource={setSource}
                 />

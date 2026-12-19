@@ -7,9 +7,11 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import type { Aoi } from "../aoi";
 import { STATIC_BASE } from "../data";
 import { t, type Lang } from "../i18n";
 import {
+  AOI_COLOR,
   CHROME,
   CONFIDENCE_OPACITY,
   SEVERITY_COLORS,
@@ -17,7 +19,8 @@ import {
   VULN_COLORS,
   VULN_NODATA,
 } from "../theme";
-import type { Confidence, StatusCode, VulnData, VulnRow } from "../types";
+import type { Confidence, Places, StatusCode, VulnData, VulnRow } from "../types";
+import { AoiControl } from "./AoiControl";
 import { VulnLegend } from "./Legend";
 
 // The bundle loses maplibre's own worker path (it is built at runtime); ship the file and point to it.
@@ -60,6 +63,7 @@ function style(): StyleSpecification {
       satellite: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
       reports: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
       gauges: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      aoi: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     layers: [
       ...layers("protomaps", flavor, { lang: "id" }).map((l) => ({
@@ -110,6 +114,35 @@ function style(): StyleSpecification {
         source: "kelurahan",
         "source-layer": "kelurahan",
         paint: { "line-color": CHROME.hairline, "line-width": 0.5 },
+      },
+      // A picked kab/kota or kecamatan: everything outside it is dimmed.
+      {
+        id: "aoi-dim",
+        type: "fill",
+        source: "kelurahan",
+        "source-layer": "kelurahan",
+        layout: { visibility: "none" },
+        paint: { "fill-color": CHROME.bg, "fill-opacity": 0.6 },
+      },
+      {
+        id: "aoi-line",
+        type: "line",
+        source: "aoi",
+        filter: ["==", ["geometry-type"], "LineString"],
+        paint: { "line-color": AOI_COLOR, "line-width": 2, "line-dasharray": [2, 2] },
+      },
+      {
+        id: "aoi-corners",
+        type: "symbol",
+        source: "aoi",
+        filter: ["==", ["geometry-type"], "Point"],
+        layout: {
+          "text-field": ["get", "label"],
+          "text-font": ["Noto Sans Medium"],
+          "text-size": 12,
+          "text-offset": [0.8, -0.8],
+        },
+        paint: { "text-color": AOI_COLOR, "text-halo-color": CHROME.bg, "text-halo-width": 1.5 },
       },
       {
         id: "satellite-fill",
@@ -207,6 +240,11 @@ interface Props {
   onMode: (mode: Mode) => void;
   /** False on phones, where the vulnerability legend sits in the bottom sheet instead. */
   overlayLegend: boolean;
+  aoi: Aoi;
+  onAoi: (aoi: Aoi) => void;
+  /** Kelurahan in the AOI, shown on its chip. */
+  aoiCount: number;
+  places: Places;
   /** The selected feature: where it is, whether to fly there, and its popover body. */
   focus: Focus | null;
   /** A kelurahan was clicked (map and satellite modes). */
@@ -234,6 +272,8 @@ export function MapView(props: Props) {
   const langRef = useRef(lang);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const pickRef = useRef(props.onPick);
+  // While a box is drawn, map clicks place corners instead of opening popovers.
+  const drawingRef = useRef(false);
   const closeRef = useRef(props.onClose);
   // One container, moved into each new popup; React renders the body into it.
   const [popBody] = useState(() => document.createElement("div"));
@@ -273,11 +313,11 @@ export function MapView(props: Props) {
     });
     m.on("click", "kelurahan-fill", (e) => {
       const f = e.features?.[0];
-      if (f) pickRef.current(String(f.id), [e.lngLat.lng, e.lngLat.lat]);
+      if (f && !drawingRef.current) pickRef.current(String(f.id), [e.lngLat.lng, e.lngLat.lat]);
     });
     m.on("click", "kelurahan-vuln", (e) => {
       const f = e.features?.[0];
-      if (!f) return;
+      if (!f || drawingRef.current) return;
       const code = String(f.id);
       const name = String((f.properties as { name?: string }).name ?? code);
       popupRef.current?.remove();
@@ -334,6 +374,40 @@ export function MapView(props: Props) {
     map.setLayoutProperty("kelurahan-fill", "visibility", hidden ? "none" : "visible");
   }, [map, mode, noData]);
 
+  const { aoi } = props;
+  useEffect(() => {
+    if (!map) return;
+    const features: GeoJSON.Feature[] = [];
+    if (aoi.kind === "box") {
+      features.push({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: aoi.ring },
+        properties: {},
+      });
+      aoi.ring.slice(0, 4).forEach((c, i) =>
+        features.push({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: c },
+          properties: { label: "ABCD"[i] },
+        }),
+      );
+    }
+    (map.getSource("aoi") as maplibregl.GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features,
+    });
+    const picked = aoi.kind === "kabkota" || aoi.kind === "kecamatan";
+    map.setLayoutProperty("aoi-dim", "visibility", picked ? "visible" : "none");
+    if (aoi.kind === "kabkota") {
+      map.setFilter("aoi-dim", ["!=", ["get", "kabkota"], aoi.name]);
+    } else if (aoi.kind === "kecamatan") {
+      map.setFilter("aoi-dim", [
+        "!",
+        ["all", ["==", ["get", "kabkota"], aoi.kabkota], ["==", ["get", "kecamatan"], aoi.name]],
+      ]);
+    }
+  }, [map, aoi]);
+
   const key = focus?.key ?? null;
   const [lng, lat] = focus?.at ?? [0, 0];
   const fly = focus?.fly ?? false;
@@ -387,6 +461,26 @@ export function MapView(props: Props) {
       </div>
       {mode === "vulnerability" && overlayLegend && <VulnLegend vuln={vuln} lang={lang} />}
       {focus && createPortal(focus.content, popBody)}
+      {map && (
+        <AoiControl
+          map={map}
+          places={props.places}
+          aoi={aoi}
+          onAoi={props.onAoi}
+          onDrawing={(d) => {
+            drawingRef.current = d;
+          }}
+          lang={lang}
+        >
+          {aoi.kind !== "all" && (
+            <span className="aoi-chip" data-testid="aoi-label">
+              <i aria-hidden="true" />
+              {aoi.kind === "box" ? t(lang, "aoi.box") : aoi.name}
+              <span className="muted">· {t(lang, "aoi.count", { n: props.aoiCount })}</span>
+            </span>
+          )}
+        </AoiControl>
+      )}
     </div>
   );
 }

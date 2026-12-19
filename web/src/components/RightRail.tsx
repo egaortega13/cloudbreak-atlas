@@ -8,7 +8,6 @@ import {
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Aoi } from "../aoi";
 import { areaChartOption, breakdownAt, type ChartOption } from "../charts";
 import { t, type Lang } from "../i18n";
 import { SIAGA_COLORS, SIAGA_UNKNOWN, STATUS_COLORS } from "../theme";
@@ -53,19 +52,13 @@ interface Props {
   codes: string[];
   hour: number;
   lang: Lang;
-  aoi: Aoi;
-  onAoi: (aoi: Aoi) => void;
   source: SourceFilter;
   onSource: (source: SourceFilter) => void;
 }
 
 export function RightRail(props: Props) {
-  const { timeline, places, codes, hour, lang, aoi, onAoi, source, onSource } = props;
+  const { timeline, places, codes, hour, lang, source, onSource } = props;
   const [pill, setPill] = useState<Pill>("affected");
-  const kabkota = useMemo(
-    () => [...new Set(Object.values(places.kelurahan).map((p) => p[2]))].sort(),
-    [places],
-  );
   const option = useMemo(
     () => areaChartOption(timeline, places, codes, lang, hour),
     [timeline, places, codes, lang, hour],
@@ -76,22 +69,6 @@ export function RightRail(props: Props) {
   return (
     <section className="right-rail" data-testid="right-rail" aria-label={t(lang, "rail.title")}>
       <div className="filters">
-        <label>
-          <span>{t(lang, "rail.area")}</span>
-          <select
-            value={aoi.kind === "kabkota" ? aoi.name : ""}
-            onChange={(e) =>
-              onAoi(e.target.value ? { kind: "kabkota", name: e.target.value } : { kind: "all" })
-            }
-          >
-            <option value="">{t(lang, "rail.area.all")}</option>
-            {kabkota.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-        </label>
         <label>
           <span>{t(lang, "rail.source")}</span>
           <select value={source} onChange={(e) => onSource(e.target.value as SourceFilter)}>

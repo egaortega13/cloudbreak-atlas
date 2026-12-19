@@ -43,3 +43,6 @@ export const SIAGA_COLORS = {
 export const SIAGA_UNKNOWN = CHROME.muted;
 /** Rain bars: a quiet blue; rain is context for the status, not itself a hazard class. */
 export const RAIN_COLOR = "#5b8fd6";
+
+/** The watched area (AOI) outline: cyan, outside the hazard ramp, dashed. */
+export const AOI_COLOR = "#22d3ee";

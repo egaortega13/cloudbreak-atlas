@@ -109,8 +109,6 @@
   "rail.title": "Watched area",
   "rail.affected": "Affected area",
   "rail.rain": "Rain / Gauges",
-  "rail.area": "City/regency",
-  "rail.area.all": "All Jabodetabek",
   "rail.source": "Source",
   "rail.source.all": "All",
   "rail.source.reports": "Citizen reports",
@@ -128,5 +126,14 @@
   "pop.coords": "Coordinates",
   "pop.age": "Data time",
   "pop.source": "Source",
-  "pop.hand.hint": "Height Above Nearest Drainage. The lower it is, the more easily it floods."
+  "pop.hand.hint": "Height Above Nearest Drainage. The lower it is, the more easily it floods.",
+  "aoi.title": "Watched area",
+  "aoi.draw": "Draw area",
+  "aoi.kabkota": "City/regency",
+  "aoi.kabkota.all": "All cities/regencies",
+  "aoi.kecamatan": "District",
+  "aoi.kecamatan.all": "All districts",
+  "aoi.reset": "All Jabodetabek",
+  "aoi.box": "Area A–D",
+  "aoi.count": "{n} kelurahan"
 }

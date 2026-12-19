@@ -275,6 +275,53 @@ button {
   color: var(--text);
 }
 
+/* Watched area (AOI): tools along the map's bottom-left, and a chip naming the area. */
+.aoi-control {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 60px);
+}
+.aoi-control button,
+.aoi-control select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: rgb(17 22 29 / 0.94);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.aoi-control select {
+  max-width: 200px;
+}
+.aoi-control button[aria-pressed="true"] {
+  border-color: #22d3ee;
+  color: #22d3ee;
+}
+.aoi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: rgb(17 22 29 / 0.94);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+}
+.aoi-chip i {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed #22d3ee;
+}
+
 /* Right rail: filters, pill tabs, then the breakdown list or the rain/gauge chart. */
 .right-rail {
   display: grid;
@@ -282,7 +329,7 @@ button {
 }
 .filters {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
 }
 .filters label {
@@ -690,7 +737,7 @@ button {
 /* Kerentanan (vulnerability) layer: legend overlay and breakdown popover. */
 .vuln-legend {
   position: absolute;
-  bottom: 10px;
+  bottom: 52px;
   left: 10px;
   max-width: 240px;
   padding: 8px 10px;
