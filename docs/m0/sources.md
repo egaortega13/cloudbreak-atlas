@@ -124,3 +124,9 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
 - **Places:** 524,764 (`id`, `category` = `basic_category`, point); `overture_places.parquet` is 17.5 MB. `basic_category` is the stable category field in current releases (the old `categories` struct is gone). The facility groups are in `config/method/vulnerability_v1.yaml` `facility_categories`.
 - Run time 404 s for both themes on home broadband.
 - Licences: buildings ODbL, places CDLA-Permissive 2.0.
+
+## WorldPop age–sex bands (M1.5, 2026-12-19)
+- R2025A, 2025, IDN, 100 m, constrained: `…/AgeSex_structures/Global_2015_2030/R2025A/2025/IDN/v1/100m/constrained/idn_{band}_2025_CN_100m_R2025A_v1.tif`.
+- The server advertises `Accept-Ranges` but refuses range reads (`/vsicurl`: "Range downloading not supported"). `fetch_worldpop_band` therefore downloads each national band (~163 MB, ~15 min at ~0.2 MB/s), clips the AOI window to a tiled deflate GeoTIFF in `data/lake/static/worldpop/`, and deletes the national file. Peak extra disk: one band.
+- 10 bands: `T_F`, `T_M` (per-sex totals) and both-sex `t_00`, `t_01`, `t_65`, `t_70`, `t_75`, `t_80`, `t_85`, `t_90`. Clipped sizes 2.7–3.1 MB each, **29 MB in total** (cap 2 GB).
+- AOI total: 32.8 M people over the 1,505 kelurahan.

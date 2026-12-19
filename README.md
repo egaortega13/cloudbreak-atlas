@@ -38,6 +38,8 @@ The full design is in [PRD.md §8](PRD.md#8-architecture).
 
 The status rules combine BPBD gauge *siaga*, PetaBencana reports, BMKG warnings, IMERG rainfall over 3 h and 24 h, and the Copernicus GFM flood fraction per kelurahan. Thresholds live in [`config/method/`](config/method), each with its reason. See [PRD.md §9](PRD.md#9-analysis-method-v1).
 
+The **Kerentanan** (flood vulnerability) layer ranks kelurahan with the Perka BNPB 2/2012 index; it shows vulnerability, not risk. Method and deviations: [docs/method.md](docs/method.md); sanity check against the official slum-RW list: [docs/validation/vulnerability_sanity.md](docs/validation/vulnerability_sanity.md).
+
 ## Sources and licences
 
 | Source | Used for | Licence / terms |
