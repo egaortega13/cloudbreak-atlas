@@ -1,5 +1,7 @@
 """Replay one validation event with method v1: SAR masks, truth table, hourly backfill."""
 
+from datetime import timedelta
+
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Param
 
@@ -11,7 +13,7 @@ with DAG(
     schedule=None,
     catchup=False,
     tags=["floodlens"],
-    default_args={"cwd": "/opt/floodlens"},
+    default_args={"cwd": "/opt/floodlens", "retries": 2, "retry_delay": timedelta(minutes=2)},
     params={
         "event_id": Param(
             "2025-03", type="string", enum=["2020-01", "2021-02", "2025-03", "2026-01"]
