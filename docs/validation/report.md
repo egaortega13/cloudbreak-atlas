@@ -13,7 +13,7 @@ How well does Cloudbreak Atlas flag the kelurahan that actually flooded? And whi
 | 2025-03 Bekasi flood | 3 Mar 00:00 – 6 Mar 2025 00:00 | 3 Mar 2025 22:25 | desc 149 | 6 % |
 | 2026-01 January floods | 17 Jan 00:00 – 1 Feb 2026 00:00 | 18 Jan and 30 Jan 2026 11:15 | asc 98 | 67 % |
 
-"AOI assessed" is the share of the 20 m grid that the pass covers after the masks (built-up, permanent water, high ground). The 2025 pass covers only a sliver of eastern Bekasi, so it scores no kelurahan.
+"AOI assessed" is the share of the 20 m grid that the pass covers outside built-up land and permanent water. Pixels above 15 m HAND stay assessed but can never be flood. The 2025 pass covers only a sliver of eastern Bekasi, so it scores no kelurahan.
 
 ## Truth
 
@@ -43,7 +43,7 @@ On the data it was trained for, the U-Net is clearly better.
 
 This stage scores only kelurahan that are mostly open land (built-up share < 50 %) and that every method observed on at least half of that land. Radar cannot see water between buildings, so built-up kelurahan are left out by design. A kelurahan is flagged when at least 5 % and at least 1 ha of its observed area is flooded.
 
-| Event | Scored | Truth among scored | F1 Otsu | F1 U-Net | F1 GFM |
+| Event | Kelurahan scored | Truth among scored | F1 Otsu | F1 U-Net | F1 GFM |
 |---|---|---|---|---|---|
 | 2020-01 | 234 | 3 | 0.047 | 0.043 | 0.042 |
 | 2021-02 | 235 | 6 | 0.066 | 0.059 | 0.080 |
@@ -51,7 +51,7 @@ This stage scores only kelurahan that are mostly open land (built-up share < 50 
 | 2026-01 | 234 | 2 | 0.034 | 0.056 | 0.039 |
 | **All** | **703** | **11** | **0.047** | **0.052** | **0.051** |
 
-Only 11 confirmed flooded kelurahan fall on open land the passes saw. Crowd reports come from dense neighbourhoods, which are exactly where radar does not assess. With 11 positives, the three F1 scores sit within 0.01 of each other, which the selection rule treats as a tie. The rule keeps GFM in a tie, so **v1 uses GFM**. Recall differs more than F1: Otsu 0.73, GFM 0.64, U-Net 0.27. The U-Net flags far fewer kelurahan.
+"All" sums the events, so it counts kelurahan-event pairs. Only 11 confirmed flooded kelurahan fall on open land the passes saw. Crowd reports come from dense neighbourhoods, which are exactly where radar does not assess. With 11 positives, the three F1 scores sit within 0.01 of each other, which the selection rule treats as a tie. The rule keeps GFM in a tie, so **v1 uses GFM**. Recall differs more than F1: Otsu 0.73, GFM 0.64, U-Net 0.27. The U-Net flags far fewer kelurahan.
 
 ### Agreement with GFM (per pixel, reported, not used to choose)
 

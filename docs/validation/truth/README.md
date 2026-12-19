@@ -37,4 +37,4 @@ kelurahan (checked 2026-12-19).
 ## Limits
 
 Truth is "evidence found", not a complete census: a kelurahan with no report and no news row
-is treated as not flooded, so precision and false-alarm rates are upper and lower bounds.
+is treated as not flooded, so precision is a lower bound and the false-alarm rate an upper bound.
