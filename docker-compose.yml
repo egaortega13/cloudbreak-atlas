@@ -23,6 +23,8 @@ x-airflow-common: &airflow-common
     # container, so the container keeps its own out of the shared repo.
     DBT_TARGET_PATH: /tmp/dbt/target
     DBT_LOG_PATH: /tmp/dbt/logs
+    # Partial parse lost a unit test's parent mid-replay (dbt 1.11); full parse is ~1.5 s.
+    DBT_PARTIAL_PARSE: "false"
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/logs:/opt/airflow/logs
