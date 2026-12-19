@@ -104,3 +104,56 @@ export interface Validation {
   }[];
   sar_mask: SarMethod;
 }
+
+/** timeline.json — mirrors floodlens.publish.timeline.build_timeline (Python).
+ * Hour i is `start + i h`; null means no data for that hour (never "no flood"). */
+export interface Timeline {
+  method_version: string;
+  generated_at: string;
+  start: string;
+  hours: number;
+  status: (Record<string, [StatusCode, Confidence]> | null)[];
+  reports6h: (Record<string, number> | null)[];
+  rain: { cells: string[]; mm10: (number | null)[][] };
+  gauges: {
+    id: string;
+    name: string;
+    lon: number | null;
+    lat: number | null;
+    readings: [time: string, levelCm: number | null, siaga: number | null][];
+  }[];
+  reports: {
+    id: string;
+    time: string;
+    lon: number | null;
+    lat: number | null;
+    depth_cm: number | null;
+    url: string;
+  }[];
+  depth_tiers_cm: [number, number];
+  passes: string[];
+}
+
+export interface EventMeta {
+  id: string;
+  name: string;
+  window_start: string;
+  window_end: string;
+}
+
+export type EventTimeline = Timeline & { event: EventMeta };
+
+/** places.json: [name, kecamatan, kabkota, lon, lat, hand_m]. */
+export interface Places {
+  kelurahan: Record<
+    string,
+    [
+      name: string,
+      kecamatan: string,
+      kabkota: string,
+      lon: number,
+      lat: number,
+      handM: number | null,
+    ]
+  >;
+}

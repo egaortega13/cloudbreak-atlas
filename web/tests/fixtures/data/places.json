@@ -1,0 +1,8 @@
+{
+  "kelurahan": {
+    "31.71.01.1001": ["Gambir", "Gambir", "Kota Adm. Jakarta Pusat", 106.8166, -6.1757, 4.2],
+    "31.74.01.1001": ["Tebet Barat", "Tebet", "Kota Adm. Jakarta Selatan", 106.853, -6.233, 1.5],
+    "31.74.01.1002": ["Tebet Timur", "Tebet", "Kota Adm. Jakarta Selatan", 106.858, -6.23, null],
+    "32.75.01.1001": ["Bekasi Jaya", "Bekasi Timur", "Kota Bekasi", 107.005, -6.235, 3.0]
+  }
+}

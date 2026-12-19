@@ -1,0 +1,30 @@
+[
+  {
+    "id": "2020-01",
+    "name": "Banjir Jabodetabek 1 Jan 2020",
+    "window_start": "2026-01-23T02:00:00Z",
+    "window_end": "2026-01-23T06:00:00Z",
+    "passes": ["2026-01-22T22:33:00Z"]
+  },
+  {
+    "id": "2021-02",
+    "name": "Banjir Jakarta 20 Feb 2021",
+    "window_start": "2021-02-18T17:00:00Z",
+    "window_end": "2021-02-22T17:00:00Z",
+    "passes": ["2021-02-21T22:33:00Z"]
+  },
+  {
+    "id": "2025-03",
+    "name": "Banjir Bekasi 4 Mar 2025",
+    "window_start": "2025-03-02T17:00:00Z",
+    "window_end": "2025-03-05T17:00:00Z",
+    "passes": ["2025-03-03T22:25:00Z"]
+  },
+  {
+    "id": "2026-01",
+    "name": "Banjir Jakarta Jan 2026",
+    "window_start": "2026-01-16T17:00:00Z",
+    "window_end": "2026-01-31T17:00:00Z",
+    "passes": ["2026-01-18T11:15:00Z"]
+  }
+]
