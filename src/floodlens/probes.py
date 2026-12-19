@@ -94,6 +94,7 @@ def search_s1_rtc(
                 "bbox": tuple(it.bbox or ()),
                 "geometry": it.geometry,
                 "vv_href": it.assets["vv"].href if "vv" in it.assets else None,
+                "vh_href": it.assets["vh"].href if "vh" in it.assets else None,
                 "created": datetime.fromisoformat(created) if created else None,
             }
         )
