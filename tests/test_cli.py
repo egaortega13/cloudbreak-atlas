@@ -26,6 +26,7 @@ M2_TASKS = (
     "build-truth",
     "validate-stage2",
     "backfill",
+    "validate",
 )
 
 

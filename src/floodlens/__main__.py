@@ -4,7 +4,14 @@ import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
 # M2 tasks read the v1 method (SAR thresholds)
-V1_TASKS = {"build-sar-masks", "validate-stage1", "sar-event", "validate-stage2", "backfill"}
+V1_TASKS = {
+    "build-sar-masks",
+    "validate-stage1",
+    "sar-event",
+    "validate-stage2",
+    "backfill",
+    "validate",
+}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "validate-stage2", help="score all SAR methods per kelurahan; choose the v1 mask"
     )
+    sub.add_parser("validate", help="status metrics per event; write the validation JSON")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -95,6 +103,24 @@ def main(argv: list[str] | None = None) -> int:
         for row in table[(table.event != "all") & (table.n_scored < 10)].itertuples():
             print(f"note: {row.event} {row.method} scored only {row.n_scored} kelurahan")
         print(f"chosen sar_mask: {s2.choose_mask(table, pd.read_csv(STAGE1))}")
+    elif args.task == "validate":
+        import json
+
+        import pandas as pd
+
+        from floodlens.events import load_events
+        from floodlens.validate import stage2 as s2
+        from floodlens.validate import status as st
+        from floodlens.validate.stage1 import OUT as STAGE1
+
+        status = [st.status_metrics(e, settings) for e in load_events()]
+        pd.DataFrame(status).to_csv(st.METRICS_OUT, index=False, float_format="%.4f")
+        out = st.validation_json(
+            pd.read_csv(STAGE1), pd.read_csv(s2.STAGE2_OUT), pd.read_csv(s2.AGREEMENT_OUT),
+            status, str(settings.method["sar_mask"]), settings.method_version,
+        )  # fmt: skip
+        st.JSON_OUT.write_text(json.dumps(out, indent=2) + "\n", encoding="utf8")
+        print(pd.DataFrame(status).to_string(index=False))
     elif args.task == "ingest":
         from floodlens.lake import connect
 
