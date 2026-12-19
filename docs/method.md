@@ -46,3 +46,38 @@ A "Tinggi" kelurahan is in the most vulnerable third of Jabodetabek. That is a c
 
 ### Sanity check
 The poverty proxy is compared with the official slum-RW list in [validation/vulnerability_sanity.md](validation/vulnerability_sanity.md).
+
+## Satellite flood mask (method `v1`, M2)
+
+Sentinel-1 radar sees through cloud, so it is the one source that can show standing water during a storm. Method v1 compares three ways of turning a radar pass into a flood mask and keeps the one that scores best against what actually flooded. Every threshold is in [`config/method/v1.yaml`](../config/method/v1.yaml) with its reason.
+
+### Inputs
+- Sentinel-1 RTC backscatter (VV and VH) from Microsoft Planetary Computer. Only AOI windows are read from the cloud-optimised GeoTIFFs, never whole scenes, at the 20 m overview.
+- One grid for everything: EPSG:32748 (UTM 48S), 20 m, 5552 × 5551 pixels over the AOI.
+- A static mask stack on the same grid: height above nearest drainage (HAND, from FABDEM), JRC permanent water, and ESA WorldCover built-up and cropland.
+
+### The three masks
+| Mask | How it works |
+|---|---|
+| Otsu | Change detection. Log-ratio of the flood pass against the median of the same track's July–September passes of the previous year. A threshold per 256 px tile, kept only where the tile is clearly bimodal (Ashman D ≥ 2 from a two-Gaussian fit) and both classes hold at least 10 %. Water must also be darker than −15 dB. A tile with no clear split gives no flood, never a threshold fitted to noise. |
+| U-Net | A ResNet-34 U-Net trained on the 252 hand-labelled Sen1Floods11 chips, VV and VH only, run at 10 m and averaged to 20 m. Probability ≥ 0.5 is water. |
+| GFM | The Copernicus Global Flood Monitoring product for the same pass, resampled to the grid. |
+
+The same exclusions apply to all three: pixels above 15 m HAND and permanent water are never flood, and built-up pixels are "not assessed", because radar cannot see water between buildings. A flooded cropland pixel is kept but flagged, since paddy fields are often wet by design.
+
+### Choosing the mask (two stages)
+1. **Stage 1, Sen1Floods11 test split** (90 chips, per pixel). This compares our two methods on labelled data. GFM is not in that dataset.
+2. **Stage 2, local events** (per kelurahan). For every validation event, a kelurahan is scored only if it is mostly open land (built-up share < 50 %) and the pass observed at least half of that open land. It is flagged when ≥ 5 % of the observed area and ≥ 1 ha is flooded. All three methods are scored on the same set of kelurahan.
+
+The mask with the highest F1 over all events wins. If two are within 0.01, Stage 1 CSI breaks a tie between Otsu and U-Net, and GFM wins a tie against either. Agreement with GFM per pixel is reported, but it never decides. The winner is `sar_mask` in `v1.yaml`. Results are in [validation/report.md](validation/report.md).
+
+### Event replay
+Each validation event is replayed into its own lake (`data/events/<id>`). Rain comes from the IMERG Early archive and reports from the PetaBencana archive. Then dbt runs once per hour of the window, as the live site would have. Staging keeps only rows observed at or before each hour. Rain is held back 5 h, IMERG Early's publication delay, so no hour sees anything from its future. Historical BMKG warnings and gauge readings are not available, so the replay never shows them.
+
+### Pipeline
+- `build-sar-masks` writes the static mask stack once.
+- `sar-event <id>` runs the three masks on each pass of an event.
+- `build-truth <id>` writes the event's truth table.
+- `backfill <id>` runs the hourly replay.
+- `validate-stage1`, `validate-stage2` and `validate` write `docs/validation/` and `web/src/data/validation.json`.
+- Airflow runs these as DAGs (see the README).
