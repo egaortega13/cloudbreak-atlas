@@ -13,11 +13,12 @@ import pandas as pd
 import pandera.pandas as pa
 import yaml
 
-from floodlens.lake import read_bronze, write_bronze
+from floodlens.lake import append_bronze, read_bronze
 from floodlens.schemas import UTC, lat_col, lon_col
 from floodlens.settings import Settings
 
-FIRST_LOOKBACK = timedelta(hours=8)  # = rain max age: older rain never shows as "now"
+# The 24 h rain window ending at the newest data, which may be up to 8 h old (rain max age).
+LOOKBACK = timedelta(hours=24 + 8)
 
 
 class MissingCredentials(Exception):
@@ -47,13 +48,15 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
     return RainFrame.validate(out, lazy=True)
 
 
-def _imerg_early(since: datetime) -> pd.DataFrame:
+def _imerg_early(since: datetime, known: set[pd.Timestamp]) -> pd.DataFrame:
     from floodlens.ingest import imerg  # imerg imports MissingCredentials from here
 
-    return imerg.fetch(since)
+    return imerg.fetch(since, known)
 
 
-PROVIDERS: dict[str, Callable[[datetime], pd.DataFrame]] = {"imerg_early": _imerg_early}
+PROVIDERS: dict[str, Callable[[datetime, set[pd.Timestamp]], pd.DataFrame]] = {
+    "imerg_early": _imerg_early
+}
 
 
 def provider_name(path: Path = Path("config/sources.yaml")) -> str:
@@ -61,16 +64,18 @@ def provider_name(path: Path = Path("config/sources.yaml")) -> str:
 
 
 def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
-    """New rain since the newest obs_end in bronze (first run: run_ts - 8 h)."""
+    """Rain for the last 32 h that is not in bronze yet. Every run looks back the full window:
+    IMERG Early publishes half-hours out of order, so a gap can fill in hours later."""
     fetch = PROVIDERS[provider_name()]
+    since = pd.Timestamp(settings.run_ts) - LOOKBACK
     done = read_bronze(con, settings, "rain")
-    since = pd.Timestamp(settings.run_ts) - FIRST_LOOKBACK
+    known: set[pd.Timestamp] = set()
     if done is not None and not done.empty:
-        since = max(since, pd.Timestamp(done["obs_end"].max()))
-    df = fetch(since.to_pydatetime())
+        known = {pd.Timestamp(t) for t in done.loc[done.obs_end > since, "obs_end"].unique()}
+    df = fetch(since.to_pydatetime(), known)
     df = df[df.obs_end <= pd.Timestamp(settings.run_ts)]
     if df.empty:
-        return 0  # nothing new: keep this hour's partition (a same-hour retry must not wipe it)
+        return 0  # nothing new: keep this hour's partition as it is
     df = validate(df)
-    write_bronze(con, settings, "rain", df)
+    append_bronze(con, settings, "rain", df)
     return len(df)

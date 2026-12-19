@@ -26,7 +26,7 @@ from rasterio.windows import Window, from_bounds
 from shapely.geometry import box, shape
 
 from floodlens.config import load_aoi
-from floodlens.lake import read_bronze, write_bronze
+from floodlens.lake import append_bronze, read_bronze
 from floodlens.schemas import GfmExtentSchema, GfmKelurahanSchema
 from floodlens.settings import Settings
 
@@ -181,8 +181,8 @@ def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
     frac_df = frac_df.assign(flood_fraction=frac_df.flooded_m2 / frac_df.observed_m2)
     frac_df = GfmKelurahanSchema.validate(_typed(frac_df.reset_index(drop=True)), lazy=True)
     ext_df = GfmExtentSchema.validate(_typed(pd.concat(extents).reset_index(drop=True)), lazy=True)
-    write_bronze(con, settings, "gfm_kelurahan", frac_df)
-    write_bronze(con, settings, "gfm_extent", ext_df)
+    append_bronze(con, settings, "gfm_kelurahan", frac_df)
+    append_bronze(con, settings, "gfm_extent", ext_df)
     return len(frac_df)
 
 

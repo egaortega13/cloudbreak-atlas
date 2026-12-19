@@ -145,3 +145,13 @@ def test_gfm_lists_aoi_products_last_30_days() -> None:
         products = gfm._products(client, headers, now - pd.Timedelta(days=30), now)
     assert products, "S1D passes over the AOI every ~8-12 days"
     assert {"product_id", "product_time"} <= products[0].keys()
+
+
+@pytest.mark.skipif(not os.environ.get("EARTHDATA_TOKEN"), reason="needs EARTHDATA_TOKEN")
+def test_imerg_opendap_aoi_subset() -> None:
+    from floodlens.ingest import imerg
+
+    since = datetime.now(UTC) - imerg.timedelta(hours=10)
+    df = imerg.fetch(since, set())
+    assert len(df) % 100 == 0 and len(df) > 0  # 10 x 10 AOI cells per half-hour
+    assert df.rain_mm.dropna().ge(0).all()

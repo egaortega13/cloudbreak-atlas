@@ -47,3 +47,9 @@ def test_parse_imerg_granules_fixture() -> None:
     assert first["published"] > first["end"]
     assert first["url"].startswith("https://data.gesdisc.earthdata.nasa.gov/data/GPM_L3/")
     assert first["url"].endswith(".HDF5")
+
+
+def test_parse_imerg_granules_has_opendap_url() -> None:
+    body = json.loads(Path("tests/fixtures/imerg/cmr_granules.json").read_text(encoding="utf8"))
+    url = parse_imerg_granules(body)[0]["opendap"]
+    assert url.startswith("https://opendap.earthdata.nasa.gov/collections/")

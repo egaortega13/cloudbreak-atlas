@@ -172,14 +172,18 @@ def _utc(stamp: str) -> datetime:
 
 
 def parse_imerg_granules(body: dict[str, Any]) -> list[dict[str, Any]]:
-    """CMR UMM-JSON granules -> period end, first publication (CMR Insert) and data URL."""
+    """CMR UMM-JSON granules -> period end, first publication (CMR Insert), data URL and
+    OPeNDAP URL."""
     rows = []
     for g in body["items"]:
         umm = g["umm"]
         insert = next(d["Date"] for d in umm["ProviderDates"] if d["Type"] == "Insert")
         url = next(u["URL"] for u in umm["RelatedUrls"] if u.get("Type") == "GET DATA")
+        opendap = next(
+            (u["URL"] for u in umm["RelatedUrls"] if u.get("Subtype") == "OPENDAP DATA"), None
+        )
         end = umm["TemporalExtent"]["RangeDateTime"]["EndingDateTime"]
-        rows.append({"end": _utc(end), "published": _utc(insert), "url": url})
+        rows.append({"end": _utc(end), "published": _utc(insert), "url": url, "opendap": opendap})
     return rows
 
 

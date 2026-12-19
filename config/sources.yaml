@@ -50,7 +50,7 @@ sources:
     access: CMR list anonymous; data via GES DISC with Earthdata Login token (EARTHDATA_TOKEN)
     latency: 4.6 h median, 4.9 h max (measured 2026-12-16..18)
     licence: NASA open data, cite GES DISC
-    status: unverified  # list + latency verified; download pending the token
+    status: verified  # OPeNDAP AOI subset, 2026-12-19
   gsmap:
     url: ftp://hokusai.eorc.jaxa.jp/realtime_ver
     access: suspended by JAXA since 2026-11-18 (unauthorized access), no restart date

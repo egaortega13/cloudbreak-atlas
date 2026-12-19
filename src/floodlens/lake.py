@@ -51,6 +51,17 @@ def write_bronze(
     return _copy(con, df, path)
 
 
+def append_bronze(
+    con: duckdb.DuckDBPyConnection, settings: Settings, table: str, df: pd.DataFrame
+) -> str:
+    """Add rows to this run's bronze partition (incremental sources: a same-hour retry that
+    finds more data must not drop what the first attempt wrote)."""
+    path = f"{settings.lake_root}/bronze/{table}/{_partition(settings)}/part.parquet"
+    if con.execute(f"select count(*) from glob('{path}')").fetchall() != [(0,)]:
+        df = pd.concat([con.execute(f"select * from read_parquet('{path}')").df(), df])
+    return _copy(con, df.reset_index(drop=True), path)
+
+
 def write_run(
     con: duckdb.DuckDBPyConnection,
     settings: Settings,

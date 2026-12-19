@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from floodlens.lake import connect, read_bronze, write_bronze, write_run
+from floodlens.lake import append_bronze, connect, read_bronze, write_bronze, write_run
 from floodlens.settings import Settings, load_settings
 
 
@@ -43,3 +43,11 @@ def test_write_after_empty_read_bronze(settings: Settings) -> None:
     con = connect(settings)
     assert read_bronze(con, settings, "absent") is None
     write_bronze(con, settings, "absent", pd.DataFrame({"a": [1]}))
+
+
+def test_append_bronze_keeps_rows_of_the_same_hour(settings: Settings) -> None:
+    con = connect(settings)
+    append_bronze(con, settings, "t", pd.DataFrame({"a": [1]}))
+    append_bronze(con, settings, "t", pd.DataFrame({"a": [2]}))
+    df = read_bronze(con, settings, "t")
+    assert df is not None and sorted(df.a) == [1, 2]
