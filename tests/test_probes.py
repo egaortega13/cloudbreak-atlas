@@ -1,7 +1,11 @@
 import json
 from pathlib import Path
 
-from floodlens.probes import parse_bpbd_levels, parse_imerg_granules
+import httpx
+import pytest
+import respx
+
+from floodlens.probes import fetch_bpbd_waterlevel, parse_bpbd_levels, parse_imerg_granules
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -53,3 +57,11 @@ def test_parse_imerg_granules_has_opendap_url() -> None:
     body = json.loads(Path("tests/fixtures/imerg/cmr_granules.json").read_text(encoding="utf8"))
     url = parse_imerg_granules(body)[0]["opendap"]
     assert url.startswith("https://opendap.earthdata.nasa.gov/collections/")
+
+
+@respx.mock
+def test_fetch_bpbd_waterlevel_uses_relay_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    relay = "https://cloudbreak-atlas.pages.dev/bpbd/waterlevel"
+    monkeypatch.setenv("BPBD_URL", relay)
+    respx.get(relay).mock(return_value=httpx.Response(200, text="<table></table>"))
+    assert fetch_bpbd_waterlevel() == "<table></table>"

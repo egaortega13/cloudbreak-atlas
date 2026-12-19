@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 30
     env:
       FLOODLENS_LAKE: r2://floodlens-lake
+      BPBD_URL: https://cloudbreak-atlas.pages.dev/bpbd/waterlevel # web/functions/bpbd: BPBD blocks runner IPs
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

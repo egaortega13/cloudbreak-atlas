@@ -1,6 +1,7 @@
 """Thin network probes used by M0 live tests and the feasibility notebook."""
 
 import html as htmlmod
+import os
 import re
 from datetime import datetime
 from typing import Any
@@ -60,7 +61,8 @@ def fetch_bmkg_cap_index() -> str:
 
 
 def fetch_bpbd_waterlevel() -> str:
-    return fetch_text("https://bpbd.jakarta.go.id/waterlevel")
+    # BPBD resets connections from cloud runners; CI reads it through the site's relay
+    return fetch_text(os.environ.get("BPBD_URL") or "https://bpbd.jakarta.go.id/waterlevel")
 
 
 S1_STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
