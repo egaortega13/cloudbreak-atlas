@@ -1,7 +1,7 @@
 # PRD — Cloudbreak Atlas
 
 > Single source of truth for this project. Update it when a decision changes, and record the change in the [Decision log](#15-decision-log).
-> Status: **M1.5 and M2 done; M1's 7-day soak running; next: M3** · Last updated: 2026-12-19
+> Status: **M3 in progress**; M1.5 and M2 done · Last updated: 2026-12-19
 
 ---
 
@@ -167,7 +167,7 @@ Paid or proprietary items: **none required.** An optional custom domain (~IDR 15
 | Frontend hosting | Cloudflare Pages | Free, same provider as R2, simple CORS |
 | Containers | docker-compose: Airflow + a worker image with the CLI (the same image CI uses) | Reproducible |
 
-**Serving detail.** Kelurahan boundaries ship as one static PMTiles file. The hourly status is a small JSON keyed by kelurahan code and joined on the client with MapLibre `feature-state`, so tiles are never rebuilt hourly. Charts read small JSON files: a rolling 7-day window, and one file per historical event.
+**Serving detail.** Kelurahan boundaries ship as one static PMTiles file. The hourly status is a small JSON keyed by kelurahan code and joined on the client with MapLibre `feature-state`, so tiles are never rebuilt hourly. Charts read small JSON files: `timeline.json` (the last 168 hours: status per kelurahan, rain per IMERG cell, gauge readings, reports and satellite passes), `places.json` (name, kecamatan, kab/kota, centroid and HAND per kelurahan), and one static file per historical event in `web/public/events/`.
 
 ## 9. Analysis method (v1)
 Versioned in `config/method/v1.yaml`. Every threshold has a written reason in that file and in `docs/method.md`.
@@ -271,6 +271,8 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 
 This changes the original four tabs. "Overview" and "Real-Time" were merged because they would be redundant for a public audience. "Method" was added because it carries the research credibility.
 
+**Compare** shows two moments, A and B. Each is an hour from the 7-day window or from a past event. The map splits with a swipe slider, and the KPIs show the change B − A. It answers "is it getting worse?".
+
 ### 10.3 Layout (desktop ≥ 1280 px)
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
@@ -367,7 +369,7 @@ docs/                       method.md, validation/, adr/
 | M2 ✅ (2026-12-19) | Own SAR method + validation | Airflow docker-compose stack; SAR masks (HAND, permanent water, built-up, cropland); v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by the two-stage validation (§9.1 step 6, §9.4); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
 | M3 | Full dashboard | AOI draw, right-rail charts, scrubber, linked highlighting, History and Compare tabs, tablet and mobile layouts | Playwright passes at 375 / 820 / 1440 px, and the impeccable critique fixes are applied |
 | M4 | Launch polish | Architecture diagram, ADRs, data-quality badge, LinkedIn-ready README with GIF | An outside reader runs `docker compose up` and reproduces one event backfill from the README alone |
-| Stretch | — | Urban InSAR-coherence detection; 3D pitch/hillshade toggle; Telegram alert bot | Only started after M4 |
+| Stretch | — | Urban InSAR-coherence detection; change-aware U-Net (new water, not seasonal ponds); 3D pitch/hillshade toggle; Telegram alert bot | Only started after M4 |
 
 ## 13. Risks and trade-offs
 | Risk | Mitigation |
@@ -438,3 +440,8 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M2: validation truth = PetaBencana report archive + reviewed BPBD/news kelurahan lists for every event; `floods/archive` dropped | The archive returns only `area_id`/state; area polygons are served only for currently flooded areas, so the 518 areas of 2020 cannot be mapped |
 | 2026-12-19 | M2: v1 `sar_mask` = **gfm**. Stage 2 F1 (unet 0.052, gfm 0.051, otsu 0.047) is a tie under the 0.01 rule, so GFM stays; the live satellite layer is unchanged | Open-area truth is thin (11 kelurahan over three events; the 2025 pass covers 6 % of the AOI). The U-Net, trained as a water segmenter, marks seasonal fishponds and misses flooded paddies (pixel CSI vs GFM 0.03; Otsu 0.49–0.63); a change-aware U-Net is an M3 candidate |
 | 2026-12-19 | M2: the live pipeline runs method v1. GFM evidence is dropped for kelurahan with built-up share ≥ `open_built_share_max` (0.5), as in Stage 2 | Radar cannot see water between buildings, so GFM's "dry" there is no evidence; counting it showed dense kelurahan as observed and safe. v1 differs from v0 only in the SAR keys |
+| 2026-12-19 | M3: the Compare tab compares two moments (hours from the 7-day window or a past event) with a swipe map and KPI deltas B − A | User decision. It answers "is it getting worse?" directly |
+| 2026-12-19 | M3: the change-aware U-Net moves from "M3 candidate" to Stretch, after M4 | User decision. M3 stays a dashboard milestone |
+| 2026-12-19 | M3: event timelines are static files in `web/public/events/`, written by `publish-events` from the replay lakes | Past events never change; no R2 upload or credentials are needed, and each file stays under 5 MB |
+| 2026-12-19 | M3: satellite extent polygons and BMKG warnings show only at the latest hour; past hours show status, rain, gauges, reports and pass ticks | Polygons per pass would make the event files large, and warnings have no archive. The status already includes the satellite flag |
+| 2026-12-19 | M3: gauge KPIs and chart lines are not filtered by the AOI | Floodgates and upstream posts (Katulampa, Depok) warn about areas downstream of them, not around them |
