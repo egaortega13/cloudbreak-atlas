@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import duckdb
 from dbt.cli.main import dbtRunner
 
 from floodlens.lake import connect
@@ -19,6 +20,20 @@ MAX_AGE_HOURS = {"rain": 8, "bmkg_cap": 3, "petabencana_reports": 2, "bpbd_gauge
 GOLD = ("kelurahan_status", "source_status", "kelurahan_vulnerability")
 
 
+def static_exists(con: duckdb.DuckDBPyConnection, lake_root: str, name: str) -> bool:
+    """Whether static/<name>.parquet exists. glob() returns a literal s3/r2 path unchecked,
+    so list with a wildcard; a failed listing counts as missing (the layer then says so)."""
+    try:
+        rows = con.execute(
+            f"select file from glob('{lake_root}/static/{name}*.parquet')"
+        ).fetchall()
+    except duckdb.Error:
+        return False
+    return any(
+        r[0].endswith(f"/{name}.parquet") or r[0].endswith(f"\\{name}.parquet") for r in rows
+    )
+
+
 def dbt_vars(settings: Settings) -> dict[str, object]:
     con = connect(settings)
     has = {
@@ -30,15 +45,11 @@ def dbt_vars(settings: Settings) -> dict[str, object]:
     }
     vuln = load_vulnerability_method()
     vuln.pop("facility_categories")  # used by build-vulnerability only
-    inputs = f"{settings.lake_root}/static/vulnerability_inputs.parquet"
     return {
         **settings.method,
         **has,
         "vuln": vuln,
-        "has_vulnerability_inputs": con.execute(
-            f"select count(*) > 0 from glob('{inputs}')"
-        ).fetchone()
-        == (True,),
+        "has_vulnerability_inputs": static_exists(con, settings.lake_root, "vulnerability_inputs"),
         "method_version": settings.method_version,
         "lake_root": settings.lake_root,
         "run_ts": settings.run_ts.isoformat(),

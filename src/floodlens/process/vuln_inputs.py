@@ -203,7 +203,7 @@ def build_vulnerability_inputs(
     settings: Settings, worldcover: list[str] | list[Path] | None = None
 ) -> Path:
     """Raw vulnerability indicators per kelurahan -> static/vulnerability_inputs.parquet."""
-    from floodlens.process.vulnerability import BPS_CSV, load_vulnerability_method
+    from floodlens.process.vulnerability import load_bps, load_vulnerability_method
 
     method = load_vulnerability_method()
     static = Path(f"{settings.lake_root}/static")
@@ -225,7 +225,7 @@ def build_vulnerability_inputs(
     for part in parts:
         out = out.merge(part, on="code", how="left", validate="1:1")
     # Join on the kab/kota name: three kelurahan carry fallback codes without a Kemendagri prefix.
-    bps = pd.read_csv(BPS_CSV, dtype={"kabkota_code": str})
+    bps = load_bps()
     out = out.merge(bps, on="kabkota", how="left", validate="m:1")
     missing = out.loc[out["poverty_pct"].isna(), "kabkota"].unique()
     if len(missing):

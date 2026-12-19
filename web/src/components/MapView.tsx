@@ -178,6 +178,7 @@ function vulnBody(name: string, row: VulnRow | undefined, lang: Lang): HTMLEleme
     const track = document.createElement("i");
     const fill = document.createElement("b");
     fill.style.width = `${Math.round((v ?? 0) * 100)}%`;
+    fill.style.background = VULN_COLORS[1];
     track.append(fill);
     const value = document.createElement("span");
     value.textContent = v === null ? "—" : fmt(v, lang, 2);
@@ -210,9 +211,11 @@ export function MapView({ data, vuln, geo, focus, lang }: Props) {
   // The click handler is registered once; it reads the latest data through these refs.
   const vulnRef = useRef(vuln);
   const langRef = useRef(lang);
+  const popupRef = useRef<maplibregl.Popup | null>(null);
   useEffect(() => {
     vulnRef.current = vuln;
     langRef.current = lang;
+    popupRef.current?.remove();
   }, [vuln, lang]);
 
   useEffect(() => {
@@ -239,14 +242,16 @@ export function MapView({ data, vuln, geo, focus, lang }: Props) {
         ?.classList.remove("maplibregl-compact-show");
       setMap(m);
     });
-    let popup: maplibregl.Popup | null = null;
     m.on("click", "kelurahan-vuln", (e) => {
       const f = e.features?.[0];
       if (!f) return;
       const code = String(f.id);
       const name = String((f.properties as { name?: string }).name ?? code);
-      popup?.remove();
-      popup = new maplibregl.Popup({ className: "map-popover vuln-popover", closeButton: true })
+      popupRef.current?.remove();
+      popupRef.current = new maplibregl.Popup({
+        className: "map-popover vuln-popover",
+        closeButton: true,
+      })
         .setLngLat(e.lngLat)
         .setDOMContent(vulnBody(name, vulnRef.current?.kelurahan[code], langRef.current))
         .addTo(m);
@@ -286,6 +291,8 @@ export function MapView({ data, vuln, geo, focus, lang }: Props) {
     }
     map.setLayoutProperty("eox", "visibility", mode === "satellite" ? "visible" : "none");
     const vulnMode = mode === "vulnerability";
+    // A breakdown left open would sit on top of the hazard layer; it is also in one language.
+    popupRef.current?.remove();
     map.setLayoutProperty("kelurahan-vuln", "visibility", vulnMode ? "visible" : "none");
     map.setLayoutProperty("kelurahan-fill", "visibility", vulnMode ? "none" : "visible");
   }, [map, mode]);

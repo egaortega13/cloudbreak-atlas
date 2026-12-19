@@ -61,5 +61,7 @@
   "vuln.economic": "Economic",
   "vuln.physical": "Physical",
   "vuln.environmental": "Environmental",
-  "vuln.poverty": "Poverty {pct} % (proxy)"
+  "vuln.poverty": "Poverty {pct} % (proxy)",
+  "vuln.notrisk": "Not flood risk",
+  "vuln.vintage": "Data: WorldPop 2025 · BPS 2024–2025 · Overture 2026 · WorldCover 2021"
 }

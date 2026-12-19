@@ -112,6 +112,7 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "Kerentanan" }).click();
     const legend = page.getByTestId("vuln-legend");
     await expect(legend).toContainText("relatif");
+    await page.screenshot({ path: `test-results/kerentanan-legend-${width}.png` });
     await expect(legend.getByTestId("vuln-note")).toHaveAttribute("title", /bukan risiko/);
     // Click where the map canvas itself is on top (overlays and the phone sheet cover parts).
     const point = await page.evaluate(() => {
@@ -138,5 +139,10 @@ for (const [width, height] of [
     await expect(pop.getByTestId("vuln-bar")).toHaveCount(4);
     await expect(pop).toContainText("proksi");
     await expect(pop).toContainText("Uji");
+    // Visible on touch screens too, not only in a tooltip; with its data vintage.
+    await expect(legend).toContainText("Bukan risiko banjir");
+    await expect(legend).toContainText("2025");
+    await page.locator(".map-toggle").getByRole("button", { name: "Peta", exact: true }).click();
+    await expect(pop).toHaveCount(0);
   });
 }

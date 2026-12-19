@@ -69,6 +69,7 @@ export function VulnLegend({ vuln, lang }: { vuln: VulnData | null; lang: Lang }
           ⓘ
         </span>
       </h2>
+      <p className="notrisk">{t(lang, "vuln.notrisk")}</p>
       {empty ? (
         <p className="muted">{t(lang, "vuln.empty")}</p>
       ) : (
@@ -85,6 +86,7 @@ export function VulnLegend({ vuln, lang }: { vuln: VulnData | null; lang: Lang }
           </li>
         </ul>
       )}
+      <p className="muted">{t(lang, "vuln.vintage")}</p>
     </section>
   );
 }

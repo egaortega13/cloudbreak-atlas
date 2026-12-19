@@ -61,5 +61,7 @@
   "vuln.economic": "Ekonomi",
   "vuln.physical": "Fisik",
   "vuln.environmental": "Lingkungan",
-  "vuln.poverty": "Kemiskinan {pct} % (proksi)"
+  "vuln.poverty": "Kemiskinan {pct} % (proksi)",
+  "vuln.notrisk": "Bukan risiko banjir",
+  "vuln.vintage": "Data: WorldPop 2025 · BPS 2024–2025 · Overture 2026 · WorldCover 2021"
 }
