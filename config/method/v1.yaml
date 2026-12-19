@@ -27,7 +27,7 @@ depth_tiers_cm:
   reason: Report badge tiers; ~30 cm is ankle-to-knee depth, ~70 cm stops most vehicles.
 sar_mask:
   value: gfm
-  reason: Placeholder until the two-stage validation (M2 Task 11) picks otsu, unet or gfm; the choice and its scores replace this line.
+  reason: "Two-stage validation (M2, docs/validation/report.md). Stage 2 pooled F1 over 703 open, observed kelurahan: unet 0.052, gfm 0.051, otsu 0.047, all within the 0.01 tie band, so the rule keeps GFM (proven product). Only 11 truth kelurahan fell in open land, so no method is distinguishable yet. Stage 1 CSI: unet 0.665, otsu 0.398."
 hand_max_m:
   value: 15
   reason: PRD §9.1. Flood water collects within ~15 m height above the nearest drainage; higher ground is not flooded by rivers.

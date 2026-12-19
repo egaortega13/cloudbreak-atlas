@@ -81,3 +81,13 @@ def test_hit_rate_news_only_excludes_report_truth() -> None:
     m = metrics_from(_gold(), truth)
     assert m["n_news_only"] == 1
     assert m["hit_rate_news_only"] == 0.0  # k2 never reached status 2
+
+
+def test_lead_time_counts_only_the_watch_running_into_the_report() -> None:
+    """An earlier storm in a long window must not stretch the lead time: only the contiguous
+    watch ending just before the first report counts."""
+    rows = []
+    for h, s in enumerate([1, 0, 1, 1, 2]):
+        rows.append({"run_ts": T0 + pd.Timedelta(hours=h), "kelurahan_code": "k1", "status": s})
+    truth = pd.DataFrame({"kelurahan_code": ["k1"], "first_seen_at": [T0 + pd.Timedelta(hours=4)]})
+    assert metrics_from(pd.DataFrame(rows), truth)["lead_time_h"] == pytest.approx(2.0)

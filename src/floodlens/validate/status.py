@@ -25,19 +25,25 @@ def _ratio(a: int, b: int) -> float | None:
 
 def metrics_from(gold: pd.DataFrame, truth: pd.DataFrame) -> dict[str, Any]:
     """gold: run_ts, kelurahan_code, status for every replayed hour; truth: kelurahan_code,
-    first_seen_at (NaT for news-only kelurahan). Lead time: median hours from the first watch
-    to the first report, over truth kelurahan watched before their first report."""
+    first_seen_at (NaT for news-only kelurahan). Lead time: median hours from the start of the
+    watch (status >= 1) still running in the hour before the first report, over truth
+    kelurahan with such a watch; an earlier, ended watch in a long window does not count."""
     codes = set(gold.kelurahan_code)
     true = set(truth.kelurahan_code) & codes
     peak = gold.groupby("kelurahan_code").status.max()
     flagged = set(peak[peak >= FLAGGED].index)
-    first_watch = gold[gold.status >= WATCH].groupby("kelurahan_code").run_ts.min()
+    hours = {str(c): g.sort_values("run_ts") for c, g in gold.groupby("kelurahan_code")}
     leads = []
     seen_at = truth.dropna(subset=["first_seen_at"]).set_index("kelurahan_code").first_seen_at
-    for code, seen in seen_at.items():
-        watch = first_watch.get(code)
-        if watch is not None and watch < seen:
-            leads.append((seen - watch).total_seconds() / 3600)
+    for key, seen in seen_at.items():
+        code = str(key)
+        if code not in hours:
+            continue
+        before = hours[code][hours[code].run_ts < seen]
+        quiet = before[before.status < WATCH]
+        episode = before[before.run_ts > quiet.run_ts.max()] if len(quiet) else before
+        if len(episode):
+            leads.append((seen - episode.run_ts.min()).total_seconds() / 3600)
     news_only: set[str] = set()
     if "n_reports" in truth:
         news_only = set(truth.loc[truth.n_reports.fillna(0) == 0, "kelurahan_code"]) & codes
