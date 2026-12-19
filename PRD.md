@@ -123,6 +123,7 @@ Status: ✅ verified · ⚠ works with a caveat · ⛔ blocked (needs an account
 | **Kemendagri code list** | Official adm4 codes and names (Kepmendagri 300.2.2-2138/2025) | Static | `cahyadsn/wilayah` `db/wilayah.sql` | MIT | Join key to BMKG and PetaBencana | ✅ |
 | **Protomaps basemap** | OSM vector basemap (dark, desaturated) | Daily planet builds (latest `20261218.pmtiles`) | `pmtiles extract` to the AOI (size measured in M1) | ODbL | "Map" basemap | ✅ |
 | **EOX Sentinel-2 cloudless** | Cloud-free mosaic | Yearly (latest layer `s2cloudless-2025_3857`) | WMTS `tiles.maps.eox.at/wmts/1.0.0` | CC BY-NC-SA 4.0 | "Satellite" basemap | ✅ |
+| **Sen1Floods11** v1.1 (hand-labelled) | 446 Sentinel-1 VV/VH chips (512 px, 10 m) with hand-drawn water labels from 11 flood events; fixed train / valid / test split | Static | Public GCS bucket `sen1floods11` over HTTPS (`storage.googleapis.com/sen1floods11/v1.1/...`); only `S1Hand`, `LabelHand` and the split CSVs (~1 GB) | CC BY 4.0 | U-Net training and SAR Stage 1 test (§9.1, §9.4) | — M2 |
 | **Validation truth** | PetaBencana `reports/archive` + `floods/archive`, BPBD RT/RW lists, BNPB DIBI, GFM archive | Event-level | API / PDF / news | Mixed | Validation only | ⚠ 2025/2026 events rely on reports and news lists |
 
 **Tiling:** pyogrio's bundled GDAL 3.12 writes PMTiles directly, so no Docker or tippecanoe is needed for vector tiles.
@@ -183,10 +184,10 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 5. Copernicus GFM runs in parallel as an independent benchmark.
 6. **Machine learning is allowed** (user decision, 2026-12-19), and the best algorithm is chosen on evidence. M2 compares, on the §9.4 validation events:
    - (a) the log-ratio + Otsu baseline above;
-   - (b) a **U-Net (ResNet-34 encoder) trained on Sen1Floods11** Sentinel-1 VV/VH chips (open, CC BY 4.0), with the pre-event reference as an extra input. It fits the RTX 3060 6 GB at 512 px tiles.
+   - (b) a **U-Net (ResNet-34 encoder) trained on Sen1Floods11** Sentinel-1 VV/VH chips (open, CC BY 4.0). VV/VH only: Sen1Floods11 has no pre-event image, so the reference cannot be a training input; the step-3 masks are applied after prediction, as for (a). It fits the RTX 3060 6 GB at 512 px tiles.
    - (c) GFM.
 
-   Whichever scores best on CSI/F1 in open areas becomes the v1 SAR mask, and the choice is recorded in the decision log. Urban areas stay "low detectability" whichever wins: no S1 intensity model reliably sees street-level water.
+   **Selection is two-stage** (§9.4). Stage 1 scores (a) and (b) per pixel on the Sen1Floods11 hand-labelled test split. Stage 2 scores (a), (b) and (c) per kelurahan on the local events, in open (not built-up) kelurahan only. The best Stage 2 F1 wins; Stage 1 breaks a tie. Agreement with GFM is reported but never used to pick, because GFM is itself a candidate. The choice is recorded in the decision log. Urban areas stay "low detectability" whichever wins: no S1 intensity model reliably sees street-level water.
 
 ### 9.2 Evidence per kelurahan-hour
 | Evidence | Source | Window |
@@ -212,10 +213,18 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 - **Confidence:** High, Medium or Low, from source agreement, source freshness and the detectability class. A tooltip lists the evidence.
 
 ### 9.4 Validation
-- **Events:** 1 Jan 2020 (Jabodetabek), 20 Feb 2021, 4 Mar 2025 (Bekasi), Jan 2026 (Jakarta).
+- **Events and their Sentinel-1 passes** (searched 2026-12-19; Planetary Computer RTC, cross-checked on CDSE). Every pass is S1A; the pre-event reference is the dry-season (Jul–Sep) median of the same track in the year before.
+
+  | Event | Status window (WIB) | SAR pass (WIB) | Track | AOI cover |
+  |---|---|---|---|---|
+  | 1 Jan 2020 (Jabodetabek) | 31 Dec 2019 – 3 Jan 2020 | 2 Jan 2020 18:15 | asc 98 | full |
+  | 20 Feb 2021 | 19 – 22 Feb 2021 | 22 Feb 2021 05:33 | desc 47 | full |
+  | 4 Mar 2025 (Bekasi) | 3 – 5 Mar 2025 | 4 Mar 2025 05:25 | desc 149 | east of 107.07°E only (not Bekasi city): SAR scored on that strip |
+  | Jan 2026 (Jakarta) | 17 – 19, 22 – 25, 28 – 31 Jan 2026 | 18 Jan and 30 Jan 2026 18:15 (no pass near the 23 Jan peak) | asc 98 | full |
 - **Metrics:**
   - kelurahan-level hit rate, precision and false-alarm rate against BPBD RT/RW lists and PetaBencana reports. **Truth per event:** 2020 uses PetaBencana `floods/archive` (518 BPBD-entered RT areas) plus reports. 2021/2025/2026 use `reports/archive` plus BPBD/news RT lists, because the BPBD area feed is inactive after ~2022.
-  - CSI and F1 of the SAR mask against GFM in open areas;
+  - **SAR Stage 1:** pixel CSI and F1 of Otsu (single image) and the U-Net on the Sen1Floods11 hand-labelled test split.
+  - **SAR Stage 2:** per-kelurahan precision, recall, F1 and CSI of Otsu, U-Net and GFM against the event truth, in open kelurahan observed by the pass; pixel CSI between each own mask and GFM is reported as agreement only.
   - lead time of "Waspada hujan" before the first report.
 - **Output:** `docs/validation/` (report plus metrics table) and the dashboard's Method tab.
 
@@ -355,7 +364,7 @@ docs/                       method.md, validation/, adr/
 | M0 ✅ (2026-12-19) | Feasibility spike | Live-test every source in §7; measure the actual 2026 Sentinel-1 revisit over the AOI; confirm licences (BPBD feed, boundaries); check that adm4 codes match BMKG | A notebook is committed, and §7 is updated with verified endpoints, latency and licences. **Met:** `notebooks/m0_feasibility.ipynb`; §7 verified, with GSMaP, GFM and R2 blocked pending accounts (deferred to M1 by the user) |
 | M1 | MVP | **First:** create Earthdata Login, GFM and R2 accounts and verify them (M0 deferral); BPS→Kemendagri crosswalk to ≥ 99 % (fuzzy match + reviewed override CSV); measure the basemap extract. Then: repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
 | M1.5 ✅ (2026-12-19) | Flood vulnerability (§9.6) | Perka 2/2012 weights and thresholds verified with page references; WorldPop age–sex, Overture buildings/places, BPS tables, WorldCover → `mart_kelurahan_vulnerability`; `vulnerability.json`; "Kerentanan" layer and breakdown popover. Built while the M1 soak runs | The layer and the breakdown are live on the public URL; every weight and threshold in `config/method/vulnerability_v1.yaml` has a source and page reference; the RW-kumuh sanity check is published in `docs/validation/` |
-| M2 | Own SAR method + validation | Airflow docker-compose stack; v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by validation (§9.1 step 6); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
+| M2 | Own SAR method + validation | Airflow docker-compose stack; SAR masks (HAND, permanent water, built-up, cropland); v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by the two-stage validation (§9.1 step 6, §9.4); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
 | M3 | Full dashboard | AOI draw, right-rail charts, scrubber, linked highlighting, History and Compare tabs, tablet and mobile layouts | Playwright passes at 375 / 820 / 1440 px, and the impeccable critique fixes are applied |
 | M4 | Launch polish | Architecture diagram, ADRs, data-quality badge, LinkedIn-ready README with GIF | An outside reader runs `docker compose up` and reproduces one event backfill from the README alone |
 | Stretch | — | Urban InSAR-coherence detection; 3D pitch/hillshade toggle; Telegram alert bot | Only started after M4 |
@@ -423,3 +432,6 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M1.5: Perka 2/2012 values verified against the regulation text (Lampiran pp. 16-44); social = density 60 % + four vulnerable-group ratios at 10 %; environmental flood weights 30/30/10/10/20 (protected forest, natural forest, mangrove, shrub, swamp) | Read from the regulation itself; matches §9.6. The index has no separate class boundaries in Perka, so the thirds Perka uses for every other index apply |
 | 2026-12-19 | M1.5: relative class from AOI percentile ranks of the raw indicators (Perka weights), not from tertiles of the Perka score | Perka scores are steps of 1/3, so many kelurahan tie; tertiles of tied scores would split identical kelurahan by code order |
 | 2026-12-19 | M1.5: disability at province level; unit values in rupiah are cited floors | BPS publishes LF SP2020 disability by province only; no citable Jabodetabek unit prices. Unit values cancel out of the relative (rank) class |
+| 2026-12-19 | M2: SAR mask chosen in two stages: Sen1Floods11 pixel test (Otsu vs U-Net), then per-kelurahan F1 on the local events in open kelurahan (Otsu, U-Net, GFM); GFM agreement reported, not used to pick | User decision. Scoring against GFM is circular because GFM is a candidate |
+| 2026-12-19 | M2: validation passes fixed per event (§9.4 table); Jan 2026 uses the 18 Jan and 30 Jan passes; 4 Mar 2025 SAR scored only on the track-149 strip east of 107.07°E | User decision. Measured passes: none near the 23 Jan 2026 peak; the only 2025 pass during the flood misses Bekasi city |
+| 2026-12-19 | M2: U-Net input is VV/VH only; masks applied after prediction | User decision. Sen1Floods11 has no pre-event image to train a reference input |

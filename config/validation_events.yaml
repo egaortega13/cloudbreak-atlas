@@ -1,0 +1,32 @@
+# Validation events and their Sentinel-1 passes (PRD §9.4). Times UTC.
+# Passes searched 2026-12-19 on Planetary Computer sentinel-1-rtc, cross-checked on CDSE.
+events:
+  "2020-01":
+    name: Banjir Jabodetabek 1 Jan 2020
+    window_start: 2019-12-30T17:00:00Z
+    window_end: 2020-01-03T17:00:00Z
+    passes:
+      - {time: 2020-01-02T11:15:00Z, orbit_state: ascending, relative_orbit: 98}
+    truth: [petabencana_reports, petabencana_floods]
+  "2021-02":
+    name: Banjir Jakarta 20 Feb 2021
+    window_start: 2021-02-18T17:00:00Z
+    window_end: 2021-02-22T17:00:00Z
+    passes:
+      - {time: 2021-02-21T22:33:00Z, orbit_state: descending, relative_orbit: 47}
+    truth: [petabencana_reports]
+  "2025-03":
+    name: Banjir Bekasi 4 Mar 2025
+    window_start: 2025-03-02T17:00:00Z
+    window_end: 2025-03-05T17:00:00Z
+    passes:
+      - {time: 2025-03-03T22:25:00Z, orbit_state: descending, relative_orbit: 149}
+    truth: [petabencana_reports]
+  "2026-01":
+    name: Banjir Jakarta Jan 2026
+    window_start: 2026-01-16T17:00:00Z
+    window_end: 2026-01-31T17:00:00Z
+    passes:
+      - {time: 2026-01-18T11:15:00Z, orbit_state: ascending, relative_orbit: 98}
+      - {time: 2026-01-30T11:15:00Z, orbit_state: ascending, relative_orbit: 98}
+    truth: [petabencana_reports]

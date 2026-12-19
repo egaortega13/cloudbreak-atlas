@@ -1,0 +1,69 @@
+# Method v1 (M2): v0 evidence rules unchanged, plus the SAR flood mask (PRD §9.1) and its scoring (§9.4).
+# Every threshold carries the reason it has this value. See PRD §9.
+
+rain_3h_watch_mm:
+  value: 30
+  reason: ~10 mm/h sustained for 3 h; BMKG classes 10-20 mm/h as "hujan lebat" (heavy).
+rain_24h_watch_mm:
+  value: 100
+  reason: BMKG daily class "sangat lebat" (very heavy) starts at 100 mm/day.
+gfm_flag_fraction:
+  value: 0.05
+  reason: At least 5 % of the observed kelurahan area flooded; below that is mostly speckle.
+gfm_flag_min_m2:
+  value: 10000
+  reason: At least 1 ha flooded, so small kelurahan are not flagged by a few pixels.
+gfm_max_age_hours:
+  value: 24
+  reason: A satellite pass older than a day no longer describes "now" for floods that drain in 1-3 days.
+reports_window_hours:
+  value: 6
+  reason: Crowd reports describe current conditions for a few hours.
+reports_confirm_min:
+  value: 3
+  reason: Three separate citizen reports in one kelurahan within the window count as confirmation.
+depth_tiers_cm:
+  value: [30, 70]
+  reason: Report badge tiers; ~30 cm is ankle-to-knee depth, ~70 cm stops most vehicles.
+sar_mask:
+  value: gfm
+  reason: Placeholder until the two-stage validation (M2 Task 11) picks otsu, unet or gfm; the choice and its scores replace this line.
+hand_max_m:
+  value: 15
+  reason: PRD §9.1. Flood water collects within ~15 m height above the nearest drainage; higher ground is not flooded by rivers.
+hand_stream_cells:
+  value: 1000
+  reason: A channel starts at 1000 upstream FABDEM cells (~0.9 km2 at 30 m), dense enough to include Jakarta's canals.
+perm_water_occurrence_min:
+  value: 80
+  reason: JRC occurrence in percent of months 1984-2021; water in at least 80 % of months is permanent (sea, reservoirs, fishponds), not a flood.
+otsu_tile_px:
+  value: 256
+  reason: 256 px x 20 m = 5.1 km tiles, small enough to hold both flood and land, large enough for a stable histogram.
+otsu_ashman_d_min:
+  value: 2.0
+  reason: Ashman D above 2 means two clearly separated modes (Chini et al. 2017); below it the split fits noise.
+otsu_min_class_share:
+  value: 0.1
+  reason: A tile with under 10 % in one class gives an unstable Otsu split.
+water_db_max:
+  value: -15.0
+  reason: Open water in Sentinel-1 VV is below about -15 dB; a drop that stays above it is not water. Also the single-image fallback threshold.
+reference_max_scenes:
+  value: 6
+  reason: Six dry-season acquisitions (about two months of a 12-day track) give a stable median and keep reads to ~12 minutes per pass.
+unet_threshold:
+  value: 0.5
+  reason: The U-Net is trained with balanced BCE + Dice, so 0.5 is its natural decision point.
+open_built_share_max:
+  value: 0.5
+  reason: Kelurahan with under half their area built-up are "open" enough for SAR to see water; denser ones stay low detectability.
+observed_share_min:
+  value: 0.5
+  reason: A kelurahan is scored only when the pass observed at least half of its non-built area; less is partial evidence, not a dry result.
+sar_flag_fraction:
+  value: 0.05
+  reason: Same as gfm_flag_fraction, so every SAR method is flagged by one rule.
+sar_flag_min_m2:
+  value: 10000
+  reason: Same as gfm_flag_min_m2 (1 ha).

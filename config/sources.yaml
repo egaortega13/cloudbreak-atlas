@@ -136,3 +136,9 @@ sources:
 # Rainfall adapter (floodlens.ingest.rain): which provider fills bronze `rain`.
 rainfall:
   provider: imerg_early
+  sen1floods11:
+    url: https://github.com/cloudtostreet/Sen1Floods11
+    access: public GCS bucket over HTTPS, storage.googleapis.com/sen1floods11/v1.1/ (S1Hand, LabelHand, splits/flood_handlabeled)
+    latency: static
+    licence: CC BY 4.0 (Bonafilia et al. 2020)
+    status: untested
