@@ -23,3 +23,8 @@ def load_aoi(path: Path = Path("config/sources.yaml")) -> tuple[float, float, fl
     """AOI bbox as (lon_min, lat_min, lon_max, lat_max)."""
     lon_min, lat_min, lon_max, lat_max = yaml.safe_load(path.read_text())["aoi_bbox"]
     return float(lon_min), float(lat_min), float(lon_max), float(lat_max)
+
+
+def load_kabkota_codes(path: Path = Path("config/sources.yaml")) -> list[str]:
+    """Kemendagri kab/kota codes in scope ("NN.NN")."""
+    return [str(c) for c in yaml.safe_load(path.read_text())["kabkota_codes"]]

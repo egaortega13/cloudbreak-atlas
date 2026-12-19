@@ -2,7 +2,7 @@
 
 import pandera.pandas as pa
 
-from floodlens.config import load_aoi
+from floodlens.config import load_aoi, load_kabkota_codes
 
 MARGIN = 0.5  # degrees around the AOI; anything further out is a parsing error
 LON_MIN, LAT_MIN, LON_MAX, LAT_MAX = load_aoi()
@@ -80,6 +80,28 @@ GfmExtentSchema = pa.DataFrameSchema(
         "product_id": pa.Column(str),
         "acquired_at": pa.Column(UTC),
         "geometry_wkt": pa.Column(str, pa.Check.str_startswith("POLYGON")),
+    },
+    strict=True,
+)
+
+
+def _source(prefix: str = "https://") -> pa.Column:
+    return pa.Column(str, pa.Check.str_startswith(prefix))
+
+
+BpsKabkotaSchema = pa.DataFrameSchema(
+    {
+        "kabkota_code": pa.Column(str, pa.Check.isin(load_kabkota_codes()), unique=True),
+        "kabkota": pa.Column(str),
+        "poverty_pct": pa.Column(float, pa.Check.in_range(0, 100)),
+        "poverty_year": pa.Column(int),
+        "poverty_source": _source(),
+        "pdrb_idr": pa.Column(float, pa.Check.gt(0), coerce=True),
+        "pdrb_year": pa.Column(int),
+        "pdrb_source": _source(),
+        "disability_pct": pa.Column(float, pa.Check.in_range(0, 100)),
+        "disability_year": pa.Column(int),
+        "disability_source": _source(),
     },
     strict=True,
 )

@@ -236,9 +236,10 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 **Deviations at kelurahan level** (each is shown in the Method tab and in `docs/method.md`):
 | Problem | What we do |
 |---|---|
-| Perka's absolute classes saturate in Jabodetabek (density > 1,000 people/km² almost everywhere → all "high") | Compute the faithful Perka score and class **and** a relative class (tertiles across the AOI). The map shows the relative class; the popover also shows the Perka class |
+| Perka's absolute classes saturate in Jabodetabek (density > 1,000 people/km² almost everywhere → all "high") | Compute the faithful Perka score and class **and** a relative class: each raw indicator ranked across the AOI (percentile), combined with the same Perka weights, split into tertiles. The map shows the relative class; the popover also shows the Perka class |
 | Poverty is not open below kab/kota | BPS kab/kota poverty rate, scaled within each kab/kota by a building-footprint proxy: the share of buildings with footprint below a threshold set in the YAML (small, dense housing). Labelled "proksi" |
-| Disability is not published per kelurahan | BPS kab/kota value, constant inside a kab/kota |
+| Disability is not published per kelurahan, nor per kab/kota | BPS Long Form SP2020 (2022) province prevalence (type 3, age 5+), constant inside a province |
+| Perka prices assets in rupiah but gives no unit prices; Jabodetabek publishes none we can cite | Conservative floors with sources in the YAML: BNPB's severely-damaged-house grant per building and per facility; one rice season per ha for productive land. They affect only the Perka class |
 | Capacity is a questionnaire per region | Not computed. We publish **vulnerability, never "risk"** |
 | GRDP is per kab/kota | Allocated to kelurahan by built-up area share |
 
@@ -419,3 +420,6 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M1: the hourly workflow keeps itself alive by re-enabling itself through the GitHub API, instead of a third-party keepalive action | One `gh api` line; no third-party code with `actions: write` access |
 | 2026-12-19 | M1: public data and tiles served through a Pages Function proxy on the site's own origin (R2 binding), not `*.r2.dev`; repo `cloudbreak-atlas` | User decision. Telkomsel's "Internet Baik" filter blocks `*.r2.dev`; the proxy is free and removes CORS. Limit: 100K function requests/day on the free tier. An R2 custom domain can replace it at M4 |
 | 2026-12-19 | M1: CI reads BPBD water levels through a Cloudflare Pages Function relay (`/bpbd/waterlevel`, fixed upstream URL, 5 min edge cache) | User decision. bpbd.jakarta.go.id resets TCP from GitHub runners; the relay is free, adds no load beyond one fetch per 5 min, and laptop-off stays true |
+| 2026-12-19 | M1.5: Perka 2/2012 values verified against the regulation text (Lampiran pp. 16-44); social = density 60 % + four vulnerable-group ratios at 10 %; environmental flood weights 30/30/10/10/20 (protected forest, natural forest, mangrove, shrub, swamp) | Read from the regulation itself; matches §9.6. The index has no separate class boundaries in Perka, so the thirds Perka uses for every other index apply |
+| 2026-12-19 | M1.5: relative class from AOI percentile ranks of the raw indicators (Perka weights), not from tertiles of the Perka score | Perka scores are steps of 1/3, so many kelurahan tie; tertiles of tied scores would split identical kelurahan by code order |
+| 2026-12-19 | M1.5: disability at province level; unit values in rupiah are cited floors | BPS publishes LF SP2020 disability by province only; no citable Jabodetabek unit prices. Unit values cancel out of the relative (rank) class |

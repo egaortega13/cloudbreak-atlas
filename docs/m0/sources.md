@@ -110,3 +110,10 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
 - **NASA GPM IMERG Early** (rain): ✅ verified in M1 (2026-12-19); see *Rainfall* below.
 - **Copernicus GFM** (satellite flood extent): ✅ verified in M1 (2026-12-19). `POST /auth/login` (email, password) gives a bearer token; `GET /aoi/{aoi}/products?time=range&from=&to=` lists products (`product_time` is UTC without an offset, `cell_code` is the S1 scene); `GET /download/scene-product/{cell_code}/{aoi}` returns a public ownCloud link to a ~23 MB zip with one GeoTIFF set per Equi7 300 km tile (EPSG:4326, ~20 m). `ENSEMBLE_FLOOD`: 0 dry, 1 flood, 255 no data; `ENSEMBLE_EXCLAYER`: 1 = not classifiable. The per-product download (`/download/product/{id}/{user}`) holds only one tile. 15 Dec 2026 pass: 2 frames, 1,553 kelurahan rows, 20.5 km² flooded, ingest 62 s.
 - **Cloudflare R2** (storage; DuckDB `r2://` write): needs an account and keys. Not tested.
+
+## BPS kab/kota inputs for vulnerability (M1.5, 2026-12-19)
+`config/bps_kabkota.csv`, validated by `BpsKabkotaSchema`. Values read from the BPS PDFs (the BPS table pages render with JavaScript).
+- **Poverty (P0), 2025:** *Data dan Informasi Kemiskinan Kabupaten/Kota 2025*, Tabel 2.1, pp. 16-17.
+- **GRDP at current prices, 2024 (very preliminary):** *Produk Domestik Regional Bruto Kabupaten/Kota di Indonesia 2020–2024*, Tabel 11 (DKI), 12 (Jawa Barat), 16 (Banten); billion rupiah × 10⁹.
+- **Disability, 2022:** *Potret Penyandang Disabilitas di Indonesia: Hasil Long Form SP2020*, Lampiran 11 p. 119: type 3 ("a lot of difficulty or cannot", the Washington Group cut-off), age 5+, **province level only** (DKI 1.37 %, Jawa Barat 1.22 %, Banten 0.95 %).
+- Kemendagri codes: 31.71 Jakarta Pusat, 31.72 Utara, 31.73 Barat, 31.74 Selatan, 31.75 Timur.
