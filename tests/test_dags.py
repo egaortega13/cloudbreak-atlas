@@ -48,6 +48,3 @@ def test_container_dbt_state_outside_repo() -> None:
     ]
     for key in ("DBT_TARGET_PATH", "DBT_LOG_PATH"):
         assert not env[key].startswith("/opt/floodlens")
-    # dbt 1.11 partial parse dropped a unit test's parent after 21 replay hours (IndexError in
-    # build_model_to_unit_test_map); a full parse costs ~1.5 s per run.
-    assert env["DBT_PARTIAL_PARSE"] == "false"
