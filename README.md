@@ -64,6 +64,28 @@ npm --prefix web ci
 npm --prefix web run dev
 ```
 
+## Airflow (local orchestration)
+
+GitHub Actions runs the public hourly job. On this machine, Airflow 3 runs the heavy, on-demand
+work: static layers, event backfills and validation. Every task is one
+`python -m floodlens <task>` call, so a DAG never holds logic of its own.
+
+```bash
+docker compose up -d                  # http://localhost:8080, login airflow / airflow
+docker compose exec airflow-scheduler airflow dags list-import-errors
+docker compose down
+```
+
+| DAG | Tasks |
+|---|---|
+| `static_layers` | build-static → build-vulnerability → build-sar-masks |
+| `backfill_method` | sar-event → build-truth → backfill, for one `event_id` |
+| `validate` | validate-stage2 → validate |
+| `hourly` | hourly, against the local lake only; created paused |
+
+The stack uses LocalExecutor and Postgres 16, capped at 6 GB of memory in total. Tasks run in
+the scheduler container, with torch on CPU there.
+
 ## Tests
 
 ```bash
