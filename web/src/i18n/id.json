@@ -135,5 +135,10 @@
   "aoi.kecamatan.all": "Semua kecamatan",
   "aoi.reset": "Seluruh Jabodetabek",
   "aoi.box": "Area A–D",
-  "aoi.count": "{n} kelurahan"
+  "aoi.count": "{n} kelurahan",
+  "tab.history": "Riwayat",
+  "history.title": "Kejadian banjir tervalidasi",
+  "history.error": "Data kejadian ini tidak dapat dimuat. Coba lagi nanti.",
+  "history.hours": "{n} jam",
+  "alerts.noarchive": "Peringatan BMKG tidak diarsipkan"
 }

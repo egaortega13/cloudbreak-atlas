@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const FIX = new URL("./fixtures/data/", import.meta.url);
@@ -20,6 +20,17 @@ async function serve(page: Page, now = "now.json") {
       status: 206,
       headers: { "Content-Range": `bytes ${start}-${end}/${KEL_TILES.length}` },
       body: KEL_TILES.subarray(start, end + 1),
+    });
+  });
+  // Past events ship with the site; tests use the fixture copies (404 for those without one).
+  await page.route("**/events/*.json", (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").pop() ?? "";
+    const file = new URL(`./fixtures/events/${name}`, import.meta.url);
+    if (!existsSync(file)) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: readFileSync(file),
     });
   });
   await page.route("**/data/**", (route) => {
@@ -360,5 +371,34 @@ test.describe("aoi", () => {
     await page.getByRole("button", { name: "Seluruh Jabodetabek" }).click();
     await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("2");
     await expect(page.getByLabel("Kab/kota")).toHaveValue("");
+  });
+});
+
+test.describe("history", () => {
+  test("history lists four events", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Riwayat" }).click();
+    await expect(page.getByTestId("event-pick").getByRole("button")).toHaveCount(4);
+  });
+
+  test("choosing an event loads its timeline and shows its validation row", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Riwayat" }).click();
+    const first = page.getByRole("button", { name: /Banjir Jabodetabek 1 Jan 2020/ });
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("event-validation")).toContainText("0,951");
+    await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "3");
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("2");
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+    await expect(page.getByTestId("disclaimer")).toBeVisible();
+    await page.screenshot({ path: "test-results/history-1440.png" });
+  });
+
+  test("event file 404 shows an error, not a blank map", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Riwayat" }).click();
+    await page.getByRole("button", { name: /Banjir Jakarta 20 Feb 2021/ }).click();
+    await expect(page.getByTestId("event-error")).toBeVisible();
+    await expect(page.locator(".maplibregl-canvas")).toHaveCount(0);
   });
 });

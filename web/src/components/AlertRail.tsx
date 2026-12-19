@@ -9,20 +9,20 @@ interface Props {
   lang: Lang;
   selected: string | null;
   onSelect: (alert: Alert) => void;
-  /** Past hours: BMKG warnings have no archive, so the rail says so. */
-  past: boolean;
+  /** Past hours: BMKG warnings have no archive, so the rail says so (i18n key). */
+  note: string | null;
   children?: React.ReactNode;
 }
 
-export function AlertRail({ alerts, lang, selected, onSelect, past, children }: Props) {
+export function AlertRail({ alerts, lang, selected, onSelect, note, children }: Props) {
   return (
     <aside className="rail" data-testid="alert-sheet" aria-label={t(lang, "alerts.title")}>
       <h2>
         {t(lang, "alerts.title")} <span className="count">{alerts.length}</span>
       </h2>
-      {past && <p className="rail-note muted">{t(lang, "alerts.liveonly")}</p>}
+      {note && <p className="rail-note muted">{t(lang, note)}</p>}
       {alerts.length === 0 && (
-        <p className="empty">{t(lang, past ? "alerts.empty_past" : "alerts.empty")}</p>
+        <p className="empty">{t(lang, note ? "alerts.empty_past" : "alerts.empty")}</p>
       )}
       <ul>
         {alerts.map((a) => (

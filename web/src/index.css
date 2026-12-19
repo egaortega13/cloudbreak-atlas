@@ -839,6 +839,56 @@ button {
   outline-offset: 1px;
 }
 
+/* History view: an event bar sits between the top bar and the KPIs. */
+.app.history-view {
+  grid-template-rows: auto auto auto 1fr auto;
+}
+.event-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
+}
+.event-pick {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.event-pick button {
+  display: grid;
+  gap: 1px;
+  flex: none;
+  padding: 5px 10px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.event-pick button span:last-child {
+  font-size: 11px;
+}
+.event-pick button[aria-pressed="true"] {
+  border-color: var(--focus);
+  background: color-mix(in srgb, var(--focus) 8%, var(--panel));
+}
+.event-validation {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+}
+.event-validation dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.event-validation dd {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* Method view: topbar + one scrolling column of tables. */
 .app.method-view {
   grid-template-rows: auto 1fr;

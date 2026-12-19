@@ -18,11 +18,13 @@ interface Props {
   onHour: (hour: number) => void;
   /** Kelurahan at "Indikasi banjir" or worse per hour; null = no data that hour. */
   indicated: (number | null)[];
+  /** The live timeline: its last hour is "now". */
+  live: boolean;
   lang: Lang;
 }
 
 /** Slim 7-day histogram along the bottom; the whole strip is one keyboard slider. */
-export function Scrubber({ timeline, hour, onHour, indicated, lang }: Props) {
+export function Scrubber({ timeline, hour, onHour, indicated, live, lang }: Props) {
   const chartEl = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const n = timeline.hours;
@@ -94,7 +96,7 @@ export function Scrubber({ timeline, hour, onHour, indicated, lang }: Props) {
     <section className="scrubber" aria-label={t(lang, "scrub.title")}>
       <div className="scrub-readout">
         <time dateTime={at(hour)}>{time}</time>
-        {hour === last && <span className="scrub-now">{t(lang, "scrub.now")}</span>}
+        {live && hour === last && <span className="scrub-now">{t(lang, "scrub.now")}</span>}
         <span className="scrub-range muted">
           {formatWib(at(0), lang)} – {formatWib(at(last), lang)}
         </span>

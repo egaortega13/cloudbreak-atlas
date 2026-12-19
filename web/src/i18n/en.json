@@ -135,5 +135,10 @@
   "aoi.kecamatan.all": "All districts",
   "aoi.reset": "All Jabodetabek",
   "aoi.box": "Area A–D",
-  "aoi.count": "{n} kelurahan"
+  "aoi.count": "{n} kelurahan",
+  "tab.history": "History",
+  "history.title": "Validated flood events",
+  "history.error": "This event's data could not be loaded. Try again later.",
+  "history.hours": "{n} h",
+  "alerts.noarchive": "BMKG warnings are not archived"
 }

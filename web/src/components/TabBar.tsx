@@ -1,7 +1,7 @@
 import { t, type Lang } from "../i18n";
 
-export type Tab = "now" | "method";
-const TABS: Tab[] = ["now", "method"];
+export type Tab = "now" | "history" | "method";
+const TABS: Tab[] = ["now", "history", "method"];
 
 interface Props {
   tab: Tab;
