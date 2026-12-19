@@ -214,9 +214,32 @@ unit_tests:
           - {kelurahan_code: 'k1', method: otsu, flood_fraction: 0.2, flooded_m2: 20000, observed_share: 0.8, acquired_at: '2026-01-18 11:15:00+00'}
           - {kelurahan_code: 'k1', method: unet, flood_fraction: 0.4, flooded_m2: 40000, observed_share: 0.8, acquired_at: '2026-01-18 11:15:00+00'}
           - {kelurahan_code: 'k2', method: otsu, flood_fraction: 0.5, flooded_m2: 50000, observed_share: 0.3, acquired_at: '2026-01-18 11:15:00+00'}
+      - input: ref('stg_vulnerability_inputs')
+        rows: []
     expect:
       rows:
         - {kelurahan_code: 'k1', flood_fraction: 0.2, flooded_m2: 20000}
+  - name: sat_gfm_skips_built_up_kelurahan
+    description: Radar cannot see water between buildings, so GFM's "dry" must not count there.
+    model: int_sat_kelurahan
+    overrides:
+      vars: {sar_mask: gfm, run_ts: '2026-01-18T12:00:00+00:00', gfm_max_age_hours: 72, open_built_share_max: 0.5}
+    given:
+      - input: ref('stg_gfm_kelurahan')
+        rows:
+          - {kelurahan_code: 'open', flood_fraction: 0.0, flooded_m2: 0, acquired_at: '2026-01-18 11:15:00+00'}
+          - {kelurahan_code: 'dense', flood_fraction: 0.0, flooded_m2: 0, acquired_at: '2026-01-18 11:15:00+00'}
+          - {kelurahan_code: 'unknown', flood_fraction: 0.0, flooded_m2: 0, acquired_at: '2026-01-18 11:15:00+00'}
+      - input: ref('stg_sar_kelurahan')
+        rows: []
+      - input: ref('stg_vulnerability_inputs')
+        rows:
+          - {kelurahan_code: 'open', area_m2: 1000000, built_ha: 20}
+          - {kelurahan_code: 'dense', area_m2: 1000000, built_ha: 80}
+    expect:
+      rows:
+        - {kelurahan_code: 'open', flood_fraction: 0.0, flooded_m2: 0}
+        - {kelurahan_code: 'unknown', flood_fraction: 0.0, flooded_m2: 0}
   - name: sat_source_follows_sar_mask_gfm
     model: int_sat_kelurahan
     overrides:
@@ -228,6 +251,8 @@ unit_tests:
       - input: ref('stg_sar_kelurahan')
         rows:
           - {kelurahan_code: 'k1', method: otsu, flood_fraction: 0.2, flooded_m2: 20000, observed_share: 0.8, acquired_at: '2026-01-18 11:15:00+00'}
+      - input: ref('stg_vulnerability_inputs')
+        rows: []
     expect:
       rows:
         - {kelurahan_code: 'k1', flood_fraction: 0.9, flooded_m2: 90000}

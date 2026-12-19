@@ -35,3 +35,15 @@ def test_cli_m2_tasks_registered(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--help"])
     out = capsys.readouterr().out
     assert all(task in out for task in M2_TASKS)
+
+
+def test_hourly_runs_method_v1(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The live pipeline uses the method M2 chose (v1 carries sar_mask and the built-up gate)."""
+    import floodlens.pipeline
+
+    seen: list[str] = []
+    monkeypatch.setattr(
+        floodlens.pipeline, "run_hourly", lambda s: seen.append(s.method_version) or 0
+    )
+    assert main(["hourly"]) == 0
+    assert seen == ["v1"]

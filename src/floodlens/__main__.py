@@ -3,15 +3,6 @@ import importlib
 import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
-# M2 tasks read the v1 method (SAR thresholds)
-V1_TASKS = {
-    "build-sar-masks",
-    "validate-stage1",
-    "sar-event",
-    "validate-stage2",
-    "backfill",
-    "validate",
-}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -47,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from floodlens.settings import load_settings
 
-    settings = load_settings(method_version="v1" if args.task in V1_TASKS else "v0")
+    settings = load_settings(method_version="v1")
     if args.task == "build-static":
         from floodlens.process.static_layers import build_static
 
