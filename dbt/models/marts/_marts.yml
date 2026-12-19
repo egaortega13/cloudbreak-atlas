@@ -149,3 +149,55 @@ unit_tests:
     expect:
       rows:
         - {kelurahan_code: 'k1', status: 2, confidence: 0}
+
+  # --- M1.5 vulnerability (config/method/vulnerability_v1.yaml) ---
+  - name: vuln_weights_applied
+    model: mart_kelurahan_vulnerability
+    given:
+      - input: ref('stg_vulnerability_inputs')
+        rows:
+          - {kelurahan_code: 'k1', kabkota: 'A', area_m2: 1000000, pop: 2000, female: 1000, male: 1000, under5: 60, over65: 40, n_buildings: 10, small_share: 0.5, public: 0, critical: 20, cropland_ha: 0, built_ha: 10, forest_ha: 0, shrub_ha: 0, wetland_ha: 30, mangrove_ha: 0, poverty_pct: 10, pdrb_idr: 1000000000, disability_pct: 1.37}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', social: 0.7999, economic: 0.5998, physical: 0.6663, environmental: 0.4664, score: 0.6831, perka_class: 3, relative_class: 1, method_version: 'vulnerability_v1'}
+  - name: vuln_zero_population_scores_low
+    model: mart_kelurahan_vulnerability
+    given:
+      - input: ref('stg_vulnerability_inputs')
+        rows:
+          - {kelurahan_code: 'k1', kabkota: 'A', area_m2: 1000000, pop: 0, female: 0, male: 0, under5: 0, over65: 0, n_buildings: 0, small_share: 0, public: 0, critical: 0, cropland_ha: 0, built_ha: 0, forest_ha: 0, shrub_ha: 0, wetland_ha: 0, mangrove_ha: 0, poverty_pct: 10, pdrb_idr: 1000000000, disability_pct: 1.37}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', social: 0.333, score: 0.333, perka_class: 1, poverty_pct_proxy: 10.0}
+  - name: vuln_tertiles_cover_all_with_ties
+    model: mart_kelurahan_vulnerability
+    given:
+      - input: ref('stg_vulnerability_inputs')
+        rows:
+          - {kelurahan_code: 'k6', kabkota: 'A', area_m2: 1000000, pop: 100, poverty_pct: 10}
+          - {kelurahan_code: 'k5', kabkota: 'A', area_m2: 1000000, pop: 100, poverty_pct: 10}
+          - {kelurahan_code: 'k4', kabkota: 'A', area_m2: 1000000, pop: 100, poverty_pct: 10}
+          - {kelurahan_code: 'k3', kabkota: 'A', area_m2: 1000000, pop: 100, poverty_pct: 10}
+          - {kelurahan_code: 'k2', kabkota: 'A', area_m2: 1000000, pop: 100, poverty_pct: 10}
+          - {kelurahan_code: 'k1', kabkota: 'A', area_m2: 1000000, pop: 100, poverty_pct: 10}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', relative_class: 1}
+        - {kelurahan_code: 'k2', relative_class: 1}
+        - {kelurahan_code: 'k3', relative_class: 2}
+        - {kelurahan_code: 'k4', relative_class: 2}
+        - {kelurahan_code: 'k5', relative_class: 3}
+        - {kelurahan_code: 'k6', relative_class: 3}
+  - name: vuln_poverty_proxy_preserves_kabkota_mean
+    model: mart_kelurahan_vulnerability
+    given:
+      - input: ref('stg_vulnerability_inputs')
+        rows:
+          - {kelurahan_code: 'k1', kabkota: 'A', area_m2: 1000000, pop: 100, small_share: 0.2, poverty_pct: 10}
+          - {kelurahan_code: 'k2', kabkota: 'A', area_m2: 1000000, pop: 300, small_share: 0.6, poverty_pct: 10}
+          - {kelurahan_code: 'k3', kabkota: 'B', area_m2: 1000000, pop: 100, small_share: 0.9, poverty_pct: 5}
+    expect:
+      rows:
+        - {kelurahan_code: 'k1', poverty_pct_proxy: 4.0}
+        - {kelurahan_code: 'k2', poverty_pct_proxy: 12.0}
+        - {kelurahan_code: 'k3', poverty_pct_proxy: 5.0}

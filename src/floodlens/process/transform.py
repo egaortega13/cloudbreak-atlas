@@ -6,6 +6,7 @@ from pathlib import Path
 from dbt.cli.main import dbtRunner
 
 from floodlens.lake import connect
+from floodlens.process.vulnerability import load_vulnerability_method
 from floodlens.settings import Settings
 
 DBT_DIR = Path("dbt")
@@ -15,7 +16,7 @@ BRONZE_TABLES = (
 # Hours after which a source counts as stale (PRD §9.3). Rain: IMERG Early lags up to
 # 4.9 h, plus the hourly cadence and Actions start delay.
 MAX_AGE_HOURS = {"rain": 8, "bmkg_cap": 3, "petabencana_reports": 2, "bpbd_gauges": 3, "gfm": 24}
-GOLD = ("kelurahan_status", "source_status")
+GOLD = ("kelurahan_status", "source_status", "kelurahan_vulnerability")
 
 
 def dbt_vars(settings: Settings) -> dict[str, object]:
@@ -27,9 +28,17 @@ def dbt_vars(settings: Settings) -> dict[str, object]:
         == (True,)
         for t in BRONZE_TABLES
     }
+    vuln = load_vulnerability_method()
+    vuln.pop("facility_categories")  # used by build-vulnerability only
+    inputs = f"{settings.lake_root}/static/vulnerability_inputs.parquet"
     return {
         **settings.method,
         **has,
+        "vuln": vuln,
+        "has_vulnerability_inputs": con.execute(
+            f"select count(*) > 0 from glob('{inputs}')"
+        ).fetchone()
+        == (True,),
         "method_version": settings.method_version,
         "lake_root": settings.lake_root,
         "run_ts": settings.run_ts.isoformat(),

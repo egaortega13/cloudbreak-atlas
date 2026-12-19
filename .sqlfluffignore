@@ -1,0 +1,3 @@
+# Templated from the var("vuln") dict, which sqlfluff's jinja templater cannot supply.
+# Linted as compiled SQL instead (see docs/method.md).
+dbt/models/marts/mart_kelurahan_vulnerability.sql
