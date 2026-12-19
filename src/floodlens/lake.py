@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 import duckdb
+import geopandas as gpd
 import pandas as pd
 
 from floodlens.settings import Settings
@@ -57,7 +58,8 @@ def append_bronze(
     """Add rows to this run's bronze partition (incremental sources: a same-hour retry that
     finds more data must not drop what the first attempt wrote)."""
     path = f"{settings.lake_root}/bronze/{table}/{_partition(settings)}/part.parquet"
-    if con.execute(f"select count(*) from glob('{path}')").fetchall() != [(0,)]:
+    # glob a wildcard: on s3/r2 a literal path is returned unchecked, even when absent
+    if con.execute(f"select count(*) from glob('{path[:-8]}*.parquet')").fetchall() != [(0,)]:
         df = pd.concat([con.execute(f"select * from read_parquet('{path}')").df(), df])
     return _copy(con, df.reset_index(drop=True), path)
 
@@ -100,3 +102,15 @@ def read_bronze(
         return None
     sql = f"select * from read_parquet('{glob}', hive_partitioning = true, union_by_name = true)"
     return con.execute(sql).df()
+
+
+def read_static_gdf(
+    con: duckdb.DuckDBPyConnection, settings: Settings, name: str
+) -> gpd.GeoDataFrame:
+    """A static GeoParquet layer (EPSG:4326) via DuckDB, so local and r2:// lakes both work."""
+    path = f"{settings.lake_root}/static/{name}.parquet"
+    df = con.execute(
+        f"select * exclude (geometry), ST_AsWKB(geometry) as wkb from read_parquet('{path}')"
+    ).df()
+    geometry = gpd.GeoSeries.from_wkb(df.pop("wkb").map(bytes), crs="EPSG:4326")
+    return gpd.GeoDataFrame(df, geometry=geometry)

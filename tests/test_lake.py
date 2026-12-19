@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -51,3 +52,21 @@ def test_append_bronze_keeps_rows_of_the_same_hour(settings: Settings) -> None:
     append_bronze(con, settings, "t", pd.DataFrame({"a": [2]}))
     df = read_bronze(con, settings, "t")
     assert df is not None and sorted(df.a) == [1, 2]
+
+
+def test_read_static_gdf_through_duckdb(settings: Settings) -> None:
+    """Static layers are read via DuckDB so an r2:// lake works (geopandas cannot open r2://)."""
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    from floodlens.lake import read_static_gdf
+
+    path = f"{settings.lake_root}/static/kelurahan.parquet"
+    Path(path).parent.mkdir(parents=True)
+    gpd.GeoDataFrame(
+        {"code": ["A"]}, geometry=[box(106, -6.2, 106.1, -6.1)], crs="EPSG:4326"
+    ).to_parquet(path)
+    gdf = read_static_gdf(connect(settings), settings, "kelurahan")
+    assert gdf.crs.to_epsg() == 4326
+    assert gdf.code.tolist() == ["A"]
+    assert gdf.geometry.iloc[0].bounds == (106, -6.2, 106.1, -6.1)

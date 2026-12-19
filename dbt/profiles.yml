@@ -8,3 +8,16 @@ floodlens:
       extensions: [spatial, httpfs]
       settings:
         TimeZone: UTC
+    # The hourly CI run keeps the lake on Cloudflare R2 (FLOODLENS_LAKE=r2://floodlens-lake).
+    r2:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions: [spatial, httpfs]
+      settings:
+        TimeZone: UTC
+      secrets:
+        - type: r2
+          key_id: "{{ env_var('R2_ACCESS_KEY_ID', '') }}"
+          secret: "{{ env_var('R2_SECRET_ACCESS_KEY', '') }}"
+          account_id: "{{ env_var('R2_ACCOUNT_ID', '') }}"

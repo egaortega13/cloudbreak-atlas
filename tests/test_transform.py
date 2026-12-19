@@ -44,3 +44,12 @@ def test_no_rain_table_means_low_confidence(
     st = _gold(settings, "kelurahan_status").set_index("kelurahan_code")
     assert st.loc["32.75.01.1001", "status"] == 0
     assert st.loc["32.75.01.1001", "confidence"] == 0  # Review Focus 4
+
+
+def test_dbt_target_follows_lake(settings: Settings) -> None:
+    from dataclasses import replace
+
+    from floodlens.process.transform import dbt_target
+
+    assert dbt_target(settings) == "lake"
+    assert dbt_target(replace(settings, lake_root="r2://floodlens-lake")) == "r2"

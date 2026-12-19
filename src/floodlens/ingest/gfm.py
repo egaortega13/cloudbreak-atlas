@@ -26,7 +26,7 @@ from rasterio.windows import Window, from_bounds
 from shapely.geometry import box, shape
 
 from floodlens.config import load_aoi
-from floodlens.lake import append_bronze, read_bronze
+from floodlens.lake import append_bronze, read_bronze, read_static_gdf
 from floodlens.schemas import GfmExtentSchema, GfmKelurahanSchema
 from floodlens.settings import Settings
 
@@ -147,7 +147,7 @@ def _products(
 def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
     """New GFM products since the last ingested one -> bronze gfm_kelurahan and gfm_extent."""
     bounds = load_aoi()
-    kelurahan = gpd.read_parquet(f"{settings.lake_root}/static/kelurahan.parquet")
+    kelurahan = read_static_gdf(con, settings, "kelurahan")
     kelurahan = kelurahan[kelurahan.intersects(box(*bounds))]
     fractions, extents = [], []
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:

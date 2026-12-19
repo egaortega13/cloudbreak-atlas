@@ -38,12 +38,18 @@ def dbt_vars(settings: Settings) -> dict[str, object]:
     }
 
 
+def dbt_target(settings: Settings) -> str:
+    """profiles.yml target: `r2` adds the R2 secret to dbt's own DuckDB session."""
+    return "r2" if settings.lake_root.startswith("r2://") else "lake"
+
+
 def run_dbt(settings: Settings) -> None:
     if "://" not in settings.lake_root:
         for name in GOLD:
             part = Path(settings.lake_root) / "gold" / name / f"run_ts={settings.run_ts:%Y%m%dT%H}"
             part.mkdir(parents=True, exist_ok=True)
     args = ["build", "--project-dir", str(DBT_DIR), "--profiles-dir", str(DBT_DIR)]
+    args += ["--target", dbt_target(settings)]
     result = dbtRunner().invoke([*args, "--vars", json.dumps(dbt_vars(settings))])
     if not result.success:
         raise RuntimeError(f"dbt build failed: {result.exception or 'see dbt/logs/dbt.log'}")
