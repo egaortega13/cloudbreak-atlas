@@ -3,6 +3,7 @@ import importlib
 import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
+V1_TASKS = {"build-sar-masks"}  # M2 tasks read the v1 method (SAR thresholds)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -10,6 +11,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="task", required=True)
     sub.add_parser("build-static", help="build kelurahan layer and tiles")
     sub.add_parser("build-vulnerability", help="build raw vulnerability indicators per kelurahan")
+    sub.add_parser("build-sar-masks", help="build the HAND / water / built / cropland mask stack")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -22,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from floodlens.settings import load_settings
 
-    settings = load_settings()
+    settings = load_settings(method_version="v1" if args.task in V1_TASKS else "v0")
     if args.task == "build-static":
         from floodlens.process.static_layers import build_static
 
@@ -31,6 +33,10 @@ def main(argv: list[str] | None = None) -> int:
         from floodlens.process.vuln_inputs import build_vulnerability_inputs
 
         print(build_vulnerability_inputs(settings))
+    elif args.task == "build-sar-masks":
+        from floodlens.process.sar_masks import build_sar_masks
+
+        print(build_sar_masks(settings))
     elif args.task == "ingest":
         from floodlens.lake import connect
 
