@@ -9,6 +9,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="floodlens", description="Jabodetabek flood pipeline")
     sub = parser.add_subparsers(dest="task", required=True)
     sub.add_parser("build-static", help="build kelurahan layer and tiles")
+    sub.add_parser("build-vulnerability", help="build raw vulnerability indicators per kelurahan")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -26,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
         from floodlens.process.static_layers import build_static
 
         build_static(settings)
+    elif args.task == "build-vulnerability":
+        from floodlens.process.vuln_inputs import build_vulnerability_inputs
+
+        print(build_vulnerability_inputs(settings))
     elif args.task == "ingest":
         from floodlens.lake import connect
 
