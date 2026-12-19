@@ -109,7 +109,8 @@ def reference_db(p: PassRef, grid: Grid, max_scenes: int, band: str = "vv") -> n
     pick = np.unique(np.linspace(0, len(scenes) - 1, min(max_scenes, len(scenes))).round())
     stack = np.stack([read_db(scenes[int(i)].hrefs[band], grid) for i in pick])
     with np.errstate(all="ignore"):
-        return np.nanmedian(stack, axis=0).astype("float32")
+        med: np.ndarray = np.nanmedian(stack, axis=0).astype("float32")
+        return med
 
 
 def cache_db(arr: np.ndarray, grid: Grid, path: Path) -> Path:
