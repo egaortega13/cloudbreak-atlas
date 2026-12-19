@@ -432,3 +432,89 @@ test.describe("compare", () => {
     await expect(page.getByTestId("delta-rain")).toContainText("—");
   });
 });
+
+const WIDTHS = [
+  [375, 812],
+  [820, 1180],
+  [1440, 900],
+] as const;
+const TABS = ["Sekarang", "Riwayat", "Bandingkan", "Metode"] as const;
+
+test.describe("layouts", () => {
+  for (const [width, height] of WIDTHS) {
+    test(`no horizontal overflow, disclaimer and data age visible at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      for (const tab of TABS) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        await expect(page.getByTestId("disclaimer")).toBeVisible();
+        if (tab !== "Metode") {
+          await expect(page.locator(".maplibregl-canvas").first()).toBeVisible();
+          await expect(page.getByTestId("chip-rain")).toBeVisible();
+        }
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `test-results/layout-${tab}-${width}.png` });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, tab).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test("bell opens the alert drawer at 820", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/");
+    const bell = page.getByRole("button", { name: /Peringatan/ });
+    await expect(bell).toHaveAttribute("aria-expanded", "false");
+    await expect(bell).toContainText("3");
+    await expect(page.getByTestId("alert-report:400300")).toBeHidden();
+    await bell.click();
+    await expect(bell).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("alert-report:400300")).toBeVisible();
+    await page.screenshot({ path: "test-results/drawer-820.png" });
+    await page.keyboard.press("Escape");
+    await expect(bell).toHaveAttribute("aria-expanded", "false");
+    // The right rail is a collapsible bottom panel.
+    const panel = page.getByRole("button", { name: /Area & legenda/ });
+    await expect(page.getByTestId("right-rail")).toBeVisible();
+    await panel.click();
+    await expect(page.getByTestId("right-rail")).toBeHidden();
+  });
+
+  test("bottom sheet tabs at 375", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await expect(page.getByTestId("situation")).toContainText("Banjir terkonfirmasi");
+    const sheet = page.getByTestId("sheet");
+    await expect(sheet.getByTestId("alert-report:400300")).toBeVisible();
+    await sheet.getByRole("tab", { name: "Area" }).click();
+    await expect(sheet.getByTestId("breakdown")).toBeVisible();
+    await sheet.getByRole("tab", { name: "Linimasa" }).click();
+    await expect(sheet.getByTestId("area-chart")).toBeVisible();
+    await expect(page.getByRole("slider", { name: "Jam yang ditampilkan" })).toBeVisible();
+  });
+
+  test("touch targets ≥ 44 px at 375", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    for (const tab of TABS) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      await page.waitForTimeout(500);
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll("button, [role=tab], [role=slider], select, a")]
+          .filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44);
+          })
+          .map((e) => {
+            const r = e.getBoundingClientRect();
+            return `${Math.round(r.width)}x${Math.round(r.height)} ${e.outerHTML.slice(0, 70)}`;
+          }),
+      );
+      expect(small, tab).toEqual([]);
+    }
+  });
+});

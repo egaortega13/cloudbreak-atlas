@@ -68,7 +68,13 @@ export function AoiControl({ map, places, aoi, onAoi, onDrawing, lang, children 
     draw.current = d;
     return () => {
       window.removeEventListener("keydown", onKey);
-      d.stop();
+      // On unmount MapView may already have removed the map (its cleanup runs first); the
+      // draw layers went with it, and stop() would throw on the missing sources.
+      try {
+        d.stop();
+      } catch {
+        /* nothing left to clean up */
+      }
       draw.current = null;
     };
   }, [map]);
@@ -79,23 +85,6 @@ export function AoiControl({ map, places, aoi, onAoi, onDrawing, lang, children 
     setDrawing(true);
     onDrawing(true);
   };
-
-  const kabkota = useMemo(
-    () => [...new Set(Object.values(places.kelurahan).map((p) => p[2]))].sort(),
-    [places],
-  );
-  const pickedKab = aoi.kind === "kabkota" ? aoi.name : aoi.kind === "kecamatan" ? aoi.kabkota : "";
-  const kecamatan = useMemo(
-    () =>
-      [
-        ...new Set(
-          Object.values(places.kelurahan)
-            .filter((p) => p[2] === pickedKab)
-            .map((p) => p[1]),
-        ),
-      ].sort(),
-    [places, pickedKab],
-  );
 
   return (
     <div className="aoi-control" role="group" aria-label={t(lang, "aoi.title")}>
@@ -114,6 +103,43 @@ export function AoiControl({ map, places, aoi, onAoi, onDrawing, lang, children 
         </svg>
         {t(lang, "aoi.draw")}
       </button>
+      <AoiPicker places={places} aoi={aoi} onAoi={onAoi} lang={lang} />
+    </div>
+  );
+}
+
+/** Pick a kab/kota then a kecamatan, or reset to all of Jabodetabek. Needs no map, so the
+ * phone sheet shows it too. */
+export function AoiPicker({
+  places,
+  aoi,
+  onAoi,
+  lang,
+}: {
+  places: Places;
+  aoi: Aoi;
+  onAoi: (aoi: Aoi) => void;
+  lang: Lang;
+}) {
+  const kabkota = useMemo(
+    () => [...new Set(Object.values(places.kelurahan).map((p) => p[2]))].sort(),
+    [places],
+  );
+  const pickedKab = aoi.kind === "kabkota" ? aoi.name : aoi.kind === "kecamatan" ? aoi.kabkota : "";
+  const kecamatan = useMemo(
+    () =>
+      [
+        ...new Set(
+          Object.values(places.kelurahan)
+            .filter((p) => p[2] === pickedKab)
+            .map((p) => p[1]),
+        ),
+      ].sort(),
+    [places, pickedKab],
+  );
+
+  return (
+    <>
       <select
         aria-label={t(lang, "aoi.kabkota")}
         value={pickedKab}
@@ -153,6 +179,6 @@ export function AoiControl({ map, places, aoi, onAoi, onDrawing, lang, children 
           {t(lang, "aoi.reset")}
         </button>
       )}
-    </div>
+    </>
   );
 }

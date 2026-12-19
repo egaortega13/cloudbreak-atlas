@@ -18,8 +18,7 @@ function Tile({ id, label, value, lang, extra }: TileProps) {
   return (
     <div className="kpi" data-testid={`kpi-${id}`}>
       <span className="kpi-label">
-        {top}
-        <br />
+        {top} <br />
         {bottom}
       </span>
       {value === null ? (

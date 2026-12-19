@@ -62,7 +62,7 @@ button {
 
 .app {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto 1fr;
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
 }
@@ -325,6 +325,7 @@ button {
 /* Right rail: filters, pill tabs, then the breakdown list or the rain/gauge chart. */
 .right-rail {
   display: grid;
+  align-content: start;
   gap: 10px;
 }
 .filters {
@@ -657,74 +658,191 @@ button {
   box-shadow: 0 0 0 3px rgb(230 237 243 / 0.15);
 }
 
-/* Below 1024 px: full-screen map, scrolling KPI strip, alerts as a bottom sheet. */
-@media (max-width: 1023px) {
-  .topbar {
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    padding: 8px 12px;
-  }
-  .brand span,
-  .updated {
-    display: none;
-  }
-  .disclaimer {
-    order: 3;
-    margin-left: 0;
-    width: 100%;
-  }
-  .lang {
-    margin-left: auto;
-  }
-  .kpis {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-  }
-  .kpi {
-    flex: 0 0 auto;
-    min-width: 150px;
-    scroll-snap-align: start;
-  }
-  .body {
-    display: block;
-    position: relative;
-  }
-  .center {
-    position: absolute;
-    inset: 0;
-  }
-  .side {
-    display: none;
-  }
-  .rail {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 34vh;
-    z-index: 2;
-    border: 1px solid var(--hairline);
-    border-radius: 12px 12px 0 0;
-  }
-  .sheet-legend {
-    display: block;
-    margin-top: 16px;
-  }
-  .scrubber {
-    padding: 4px 12px 6px;
-  }
-  .scrub-range {
-    display: none;
-  }
-  .scrub-track {
-    height: 28px;
-  }
-  .sat-banner {
-    top: 52px;
-    max-width: calc(100% - 20px);
-    width: max-content;
-  }
+/* Layouts (PRD §10.4). The dashboard is its own grid: KPIs, body, [panel], scrubber, [sheet]. */
+.dash {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+}
+.dash.tablet {
+  grid-template-rows: auto 1fr auto auto;
+}
+.dash.phone {
+  grid-template-rows: auto auto 1fr auto auto;
+}
+.dash:not(.wide) .body {
+  display: block;
+  position: relative;
+}
+.dash:not(.wide) .center {
+  position: absolute;
+  inset: 0;
+}
+
+/* Tablet: alerts in a drawer opened by the bell; area + legend in a collapsible bottom panel. */
+.bell {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.bell[aria-expanded="true"] {
+  border-color: var(--focus);
+}
+.badge-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  font-size: 12px;
+  text-align: center;
+}
+.dash.tablet .map-toggle {
+  top: 60px;
+}
+.dash.tablet .sat-banner {
+  top: 10px;
+  max-width: calc(100% - 340px);
+}
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 85%);
+  background: var(--panel);
+  border-right: 1px solid var(--hairline);
+  box-shadow: 8px 0 24px rgb(0 0 0 / 0.4);
+}
+.drawer[hidden] {
+  display: none;
+}
+.drawer:focus {
+  outline: none;
+}
+.drawer .rail {
+  flex: 1;
+  border: 0;
+}
+.drawer-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.panel {
+  background: var(--panel);
+  border-top: 1px solid var(--hairline);
+}
+.panel-toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  align-items: center;
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.panel-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  max-height: 34vh;
+  padding: 0 16px 12px;
+  overflow-y: auto;
+}
+.panel-body[hidden] {
+  display: none;
+}
+
+/* Phone: situation line, scrolling KPIs, map, scrubber, then the tabbed sheet. */
+.situation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hairline);
+}
+.situation-word {
+  font-weight: 600;
+}
+.dash.phone .kpi[data-testid="kpi-flagged"] {
+  display: none; /* the situation line already says it */
+}
+.dash.phone .kpis {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.dash.phone .kpi {
+  flex: 0 0 auto;
+  min-width: 140px;
+  padding: 8px 12px;
+  scroll-snap-align: start;
+}
+.dash.phone .kpi-value {
+  font-size: 18px;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  height: 34vh;
+  background: var(--panel);
+  border-top: 1px solid var(--hairline);
+}
+.sheet-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--hairline);
+}
+.sheet-tabs button {
+  flex: 1;
+  min-height: 44px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.sheet-tabs button[aria-selected="true"] {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--focus);
+}
+.sheet-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+.sheet .rail {
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+}
+.sheet .sheet-legend {
+  display: block;
+  margin-top: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -841,7 +959,7 @@ button {
 
 /* History view: an event bar sits between the top bar and the KPIs. */
 .app.history-view {
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-rows: auto auto 1fr;
 }
 .event-bar {
   display: flex;
@@ -1106,5 +1224,180 @@ button {
 @media (max-width: 1023px) {
   .method {
     padding: 16px 12px 32px;
+  }
+}
+
+/* Responsive overrides last, so they win over the component rules above. */
+/* Below 1280 px the top bar wraps: the disclaimer gets its own row. */
+@media (max-width: 1279px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 8px 12px;
+  }
+  .brand span,
+  .updated {
+    display: none;
+  }
+  .disclaimer {
+    order: 3;
+    margin-left: 0;
+    width: 100%;
+  }
+  .lang {
+    margin-left: auto;
+  }
+}
+
+/* Phones: every control is at least 44 x 44 px. */
+@media (max-width: 767px) {
+  .tabs {
+    order: 2;
+    width: 100%;
+  }
+  .tab {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+  .lang {
+    min-height: 44px;
+  }
+  .disclaimer {
+    order: 4;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .disclaimer a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+  .scrubber {
+    padding: 4px 12px 6px;
+  }
+  .scrub-range {
+    display: none;
+  }
+  .scrub-track {
+    height: 44px;
+  }
+  .map-toggle button,
+  .aoi-control button,
+  .aoi-control select,
+  .aoi-chip,
+  .pill,
+  .filters select,
+  .event-pick button,
+  .moment select,
+  .moment input[type="range"] {
+    min-height: 44px;
+  }
+  .map-wrap .maplibregl-ctrl-group button,
+  .map-wrap .maplibregl-ctrl-attrib-button,
+  .swipe .maplibregl-ctrl-attrib-button {
+    width: 44px;
+    height: 44px;
+    background-position: center;
+  }
+  /* The map is short on phones; keep its middle clear. */
+  .sat-banner {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    transform: none;
+    max-width: calc(100% - 70px);
+    width: max-content;
+    font-size: 12px;
+  }
+  .disclaimer-follow {
+    display: none;
+  }
+  .dash.phone .kpi-label br {
+    display: none;
+  }
+  .dash.phone .kpi-label {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .dash.phone .kpi-sub {
+    font-size: 11px;
+  }
+  .situation {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+  /* Phones scroll the page: a fixed-height map, then the scrubber and the sheet at full
+     length. One screen cannot hold the top bar, KPIs, map and sheet together. */
+  .app {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .dash.phone {
+    display: block;
+  }
+  .dash.phone .body,
+  .compare-body .center {
+    height: 52vh;
+    min-height: 260px;
+  }
+  .dash.phone .sheet {
+    height: auto;
+  }
+  .dash.phone .sheet-panel {
+    overflow: visible;
+  }
+  .compare-body {
+    display: block;
+  }
+  .map-wrap .maplibregl-ctrl-attrib.maplibregl-compact {
+    min-height: 44px;
+    border-radius: 22px;
+  }
+  .sheet-aoi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .sheet-aoi select,
+  .sheet-aoi button {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 4px 10px;
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+  }
+  .swipe-handle {
+    width: 44px;
+    margin-left: -22px;
+  }
+  .swipe-handle::before {
+    left: 21px;
+  }
+  .swipe-handle::after {
+    left: 12px;
+  }
+  .compare-body .side {
+    border-left: 0;
+    border-top: 1px solid var(--hairline);
+  }
+  .moment {
+    width: 100%;
+  }
+  .moment input[type="range"] {
+    flex: 1;
+  }
+  .event-validation {
+    margin-left: 0;
+  }
+  .method-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

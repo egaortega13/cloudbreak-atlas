@@ -24,7 +24,7 @@ echarts.use([
 ]);
 
 export type SourceFilter = "all" | "reports" | "gauges";
-type Pill = "affected" | "rain";
+export type Pill = "affected" | "rain";
 
 function Chart({ option }: { option: ChartOption }) {
   const el = useRef<HTMLDivElement>(null);
@@ -54,11 +54,14 @@ interface Props {
   lang: Lang;
   source: SourceFilter;
   onSource: (source: SourceFilter) => void;
+  /** Phone sheet tabs pick the view themselves; the pill tabs are then hidden. */
+  fixed?: Pill;
 }
 
 export function RightRail(props: Props) {
   const { timeline, places, codes, hour, lang, source, onSource } = props;
-  const [pill, setPill] = useState<Pill>("affected");
+  const [chosen, setPill] = useState<Pill>("affected");
+  const pill = props.fixed ?? chosen;
   const option = useMemo(
     () => areaChartOption(timeline, places, codes, lang, hour),
     [timeline, places, codes, lang, hour],
@@ -80,7 +83,7 @@ export function RightRail(props: Props) {
           </select>
         </label>
       </div>
-      <div className="pills" role="tablist">
+      <div className="pills" role="tablist" hidden={props.fixed !== undefined}>
         {(["affected", "rain"] as const).map((p) => (
           <button
             key={p}

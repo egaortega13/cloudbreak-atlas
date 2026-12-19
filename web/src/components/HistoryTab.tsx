@@ -5,6 +5,7 @@ import { loadEvent, loadEventIndex } from "../data";
 import { formatMetric, formatWib } from "../format";
 import { t, type Lang } from "../i18n";
 import type { EventMeta, EventTimeline, NowData, Places, Validation, VulnData } from "../types";
+import type { Layout } from "../layout";
 import { Dashboard } from "./Dashboard";
 
 const STATUS = (validation as Validation).status;
@@ -13,7 +14,7 @@ interface Props {
   places: Places;
   now: NowData;
   vuln: VulnData | null;
-  narrow: boolean;
+  layout: Layout;
   lang: Lang;
 }
 
@@ -21,7 +22,7 @@ type Loaded = { id: string; data: EventTimeline } | { id: string; error: true };
 const NONE: FeatureCollection | null = null;
 
 /** Past validation events replayed hour by hour, with the same views as Now. */
-export function HistoryTab({ places, now, vuln, narrow, lang }: Props) {
+export function HistoryTab({ places, now, vuln, layout, lang }: Props) {
   const [events, setEvents] = useState<EventMeta[] | null>(null);
   const [indexError, setIndexError] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -107,7 +108,7 @@ export function HistoryTab({ places, now, vuln, narrow, lang }: Props) {
           live={false}
           satellite={NONE}
           vuln={vuln}
-          narrow={narrow}
+          layout={layout}
           lang={lang}
         />
       )}

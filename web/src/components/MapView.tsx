@@ -244,6 +244,8 @@ interface Props {
   onAoi: (aoi: Aoi) => void;
   /** Kelurahan in the AOI, shown on its chip. */
   aoiCount: number;
+  /** Draw and pick tools on the map (off on phones, where the sheet holds the picker). */
+  aoiTools: boolean;
   places: Places;
   /** The selected feature: where it is, whether to fly there, and its popover body. */
   focus: Focus | null;
@@ -294,10 +296,6 @@ export function MapView(props: Props) {
       container: el.current,
       style: style(),
       bounds: AOI,
-      // On phones the bottom sheet covers 34vh of the map; keep the AOI above it.
-      fitBoundsOptions: matchMedia("(max-width: 767px)").matches
-        ? { padding: { top: 96, bottom: innerHeight * 0.34, left: 10, right: 10 } }
-        : undefined,
       attributionControl: false,
     });
     m.addControl(
@@ -461,7 +459,7 @@ export function MapView(props: Props) {
       </div>
       {mode === "vulnerability" && overlayLegend && <VulnLegend vuln={vuln} lang={lang} />}
       {focus && createPortal(focus.content, popBody)}
-      {map && (
+      {map && props.aoiTools && (
         <AoiControl
           map={map}
           places={props.places}

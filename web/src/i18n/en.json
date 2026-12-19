@@ -1,7 +1,7 @@
 {
   "app.title": "Cloudbreak Atlas",
   "app.subtitle": "Near real-time flood monitor · Jabodetabek",
-  "disclaimer": "Not an official warning. Follow BPBD and BMKG.",
+  "disclaimer": "Not an official warning.",
   "lang.toggle": "Bahasa Indonesia",
   "age.none": "no data",
   "age.minutes": "{n} min ago",
@@ -148,5 +148,12 @@
   "compare.live": "Last 7 days",
   "compare.handle": "Comparison divider",
   "compare.delta": "Change B − A",
-  "compare.gauge": "Worst gauge (level)"
+  "compare.gauge": "Worst gauge (level)",
+  "drawer.close": "Close",
+  "panel.toggle": "Area & legend",
+  "sheet.label": "Bottom panel",
+  "sheet.area": "Area",
+  "sheet.timeline": "Timeline",
+  "situation.flagged": "{n} kelurahan flagged",
+  "disclaimer.follow": "Follow BPBD and BMKG."
 }

@@ -1,7 +1,7 @@
 {
   "app.title": "Cloudbreak Atlas",
   "app.subtitle": "Pemantau banjir hampir real-time · Jabodetabek",
-  "disclaimer": "Bukan peringatan resmi. Ikuti informasi BPBD dan BMKG.",
+  "disclaimer": "Bukan peringatan resmi.",
   "lang.toggle": "English",
   "age.none": "tidak ada data",
   "age.minutes": "{n} mnt lalu",
@@ -148,5 +148,12 @@
   "compare.live": "7 hari terakhir",
   "compare.handle": "Garis pembanding",
   "compare.delta": "Perubahan B − A",
-  "compare.gauge": "Pintu air terparah (tinggi)"
+  "compare.gauge": "Pintu air terparah (tinggi)",
+  "drawer.close": "Tutup",
+  "panel.toggle": "Area & legenda",
+  "sheet.label": "Panel bawah",
+  "sheet.area": "Area",
+  "sheet.timeline": "Linimasa",
+  "situation.flagged": "{n} kelurahan indikasi banjir",
+  "disclaimer.follow": "Ikuti informasi BPBD dan BMKG."
 }

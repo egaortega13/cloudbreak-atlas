@@ -1,19 +1,24 @@
 import type { FeatureCollection } from "geojson";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { aoiCodes, type Aoi } from "../aoi";
-import type { Lang } from "../i18n";
+import { t, type Lang } from "../i18n";
 import { kpisAt } from "../kpis";
 import { affectedSeries } from "../series";
 import { alertsAt, gaugesFc, hourTime, reportsFc, statusAt } from "../timeline";
 import type { NowData, Places, Timeline, VulnData } from "../types";
+import type { Layout } from "../layout";
 import { AlertRail } from "./AlertRail";
+import { AoiPicker } from "./AoiControl";
+import { BottomSheet } from "./BottomSheet";
+import { Drawer } from "./Drawer";
 import { KpiStrip } from "./KpiStrip";
 import { Legend, VulnLegend } from "./Legend";
 import { MapView, type Focus, type Mode } from "./MapView";
 import { alertPopover, kelurahanPopover } from "./Popover";
-import { RightRail, type SourceFilter } from "./RightRail";
+import { RightRail, type Pill, type SourceFilter } from "./RightRail";
 import { SatelliteBanner } from "./SatelliteBanner";
 import { Scrubber } from "./Scrubber";
+import { SituationCard } from "./SituationCard";
 
 interface Props {
   timeline: Timeline;
@@ -24,15 +29,19 @@ interface Props {
   live: boolean;
   satellite: FeatureCollection | null;
   vuln: VulnData | null;
-  narrow: boolean;
+  layout: Layout;
   lang: Lang;
 }
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** KPIs, alert rail, map, right rail and scrubber over one timeline (Now, or a past event). */
-export function Dashboard({ timeline, places, now, live, satellite, vuln, narrow, lang }: Props) {
+export function Dashboard({ timeline, places, now, live, satellite, vuln, layout, lang }: Props) {
   const [mode, setMode] = useState<Mode>("map");
+  // Tablet: the alert drawer starts closed and the area panel open (it holds the legend).
+  const [drawer, setDrawer] = useState(false);
+  const [panel, setPanel] = useState(true);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   // null = follow the last hour.
   const [hour, setHour] = useState<number | null>(null);
   const [aoi, setAoi] = useState<Aoi>({ kind: "all" });
@@ -91,24 +100,53 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, narrow
     }
   };
 
+  const alertRail = (
+    <AlertRail
+      alerts={view.alerts}
+      lang={lang}
+      selected={focus?.key ?? null}
+      onSelect={(a) => {
+        setSelected({ id: a.id });
+        if (layout === "tablet") setDrawer(false);
+      }}
+      note={view.isNow ? null : live ? "alerts.liveonly" : "alerts.noarchive"}
+    >
+      {layout === "phone" && (
+        <div className="sheet-legend">
+          {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
+          <Legend data={now} lang={lang} />
+        </div>
+      )}
+    </AlertRail>
+  );
+  const rightRail = (fixed?: Pill) => (
+    <RightRail
+      timeline={timeline}
+      places={places}
+      codes={codes}
+      hour={view.i}
+      lang={lang}
+      source={source}
+      onSource={setSource}
+      fixed={fixed}
+    />
+  );
+
   return (
-    <>
+    <div className={`dash ${layout}`}>
+      {layout === "phone" && (
+        <SituationCard
+          status={view.status}
+          codes={codes}
+          flagged={view.kpis.flagged}
+          asOf={live ? new Date(now.generated_at) : view.at}
+          now={view.ref}
+          lang={lang}
+        />
+      )}
       <KpiStrip kpis={view.kpis} at={view.at} lang={lang} />
       <main className="body">
-        <AlertRail
-          alerts={view.alerts}
-          lang={lang}
-          selected={focus?.key ?? null}
-          onSelect={(a) => setSelected({ id: a.id })}
-          note={view.isNow ? null : live ? "alerts.liveonly" : "alerts.noarchive"}
-        >
-          {narrow && (
-            <div className="sheet-legend">
-              {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
-              <Legend data={now} lang={lang} />
-            </div>
-          )}
-        </AlertRail>
+        {layout === "wide" && alertRail}
         <section className="center">
           <MapView
             status={view.status}
@@ -118,33 +156,69 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, narrow
             vuln={vuln}
             mode={mode}
             onMode={setMode}
-            overlayLegend={!narrow}
+            overlayLegend={layout !== "phone"}
             focus={focus}
             aoi={aoi}
             onAoi={setAoi}
             aoiCount={codes.length}
+            aoiTools={layout !== "phone"}
             places={places}
             onPick={(code, at) => setSelected({ id: `kel:${code}`, at })}
             onClose={closeFocus}
             lang={lang}
           />
           {view.isNow && <SatelliteBanner data={now} lang={lang} />}
+          {layout === "tablet" && (
+            <button
+              type="button"
+              className="bell"
+              aria-expanded={drawer}
+              aria-controls="alert-drawer"
+              onClick={() => setDrawer(!drawer)}
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path
+                  d="M8 2.5a3.5 3.5 0 0 0-3.5 3.5v2.6L3.2 11h9.6l-1.3-2.4V6A3.5 3.5 0 0 0 8 2.5ZM6.5 12.5a1.5 1.5 0 0 0 3 0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                />
+              </svg>
+              {t(lang, "alerts.title")}
+              <span className="badge-count">{view.alerts.length}</span>
+            </button>
+          )}
         </section>
-        {!narrow && (
+        {layout === "tablet" && (
+          <Drawer open={drawer} onClose={closeDrawer} lang={lang}>
+            {alertRail}
+          </Drawer>
+        )}
+        {layout === "wide" && (
           <aside className="side">
-            <RightRail
-              timeline={timeline}
-              places={places}
-              codes={codes}
-              hour={view.i}
-              lang={lang}
-              source={source}
-              onSource={setSource}
-            />
+            {rightRail()}
             <Legend data={now} lang={lang} />
           </aside>
         )}
       </main>
+      {layout === "tablet" && (
+        <section className="panel">
+          <button
+            type="button"
+            className="panel-toggle"
+            aria-expanded={panel}
+            aria-controls="area-panel"
+            onClick={() => setPanel(!panel)}
+          >
+            {t(lang, "panel.toggle")}
+            <span aria-hidden="true">{panel ? "▾" : "▴"}</span>
+          </button>
+          <div className="panel-body" id="area-panel" hidden={!panel}>
+            {rightRail()}
+            <Legend data={now} lang={lang} />
+          </div>
+        </section>
+      )}
       <Scrubber
         timeline={timeline}
         hour={view.i}
@@ -153,6 +227,27 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, narrow
         live={live}
         lang={lang}
       />
-    </>
+      {layout === "phone" && (
+        <BottomSheet
+          lang={lang}
+          tabs={[
+            { id: "alerts", label: t(lang, "alerts.title"), content: alertRail },
+            {
+              id: "area",
+              label: t(lang, "sheet.area"),
+              content: (
+                <>
+                  <div className="sheet-aoi" role="group" aria-label={t(lang, "aoi.title")}>
+                    <AoiPicker places={places} aoi={aoi} onAoi={setAoi} lang={lang} />
+                  </div>
+                  {rightRail("affected")}
+                </>
+              ),
+            },
+            { id: "timeline", label: t(lang, "sheet.timeline"), content: rightRail("rain") },
+          ]}
+        />
+      )}
+    </div>
   );
 }

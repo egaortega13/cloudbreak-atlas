@@ -1,5 +1,5 @@
 import type { FeatureCollection } from "geojson";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { CompareTab } from "./components/CompareTab";
 import { Dashboard } from "./components/Dashboard";
 import { HistoryTab } from "./components/HistoryTab";
@@ -8,19 +8,8 @@ import { TabBar, type Tab } from "./components/TabBar";
 import { TopBar } from "./components/TopBar";
 import { loadGeo, loadNow, loadPlaces, loadTimeline, loadVuln } from "./data";
 import { getLang, setLang, t, type Lang } from "./i18n";
+import { useLayout } from "./layout";
 import type { NowData, Places, Timeline, VulnData } from "./types";
-
-const NARROW = "(max-width: 1023px)";
-function useNarrow(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const mq = matchMedia(NARROW);
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => matchMedia(NARROW).matches,
-  );
-}
 
 interface Live {
   now: NowData;
@@ -29,7 +18,7 @@ interface Live {
 }
 
 export default function App() {
-  const narrow = useNarrow();
+  const layout = useLayout();
   const [lang, setLangState] = useState<Lang>(getLang);
   const [live, setLive] = useState<Live | null>(null);
   const [satellite, setSatellite] = useState<FeatureCollection | null>(null);
@@ -74,7 +63,7 @@ export default function App() {
           live
           satellite={satellite}
           vuln={vuln}
-          narrow={narrow}
+          layout={layout}
           lang={lang}
         />
       )}
@@ -82,7 +71,7 @@ export default function App() {
         <CompareTab timeline={live.timeline} places={live.places} now={live.now} lang={lang} />
       )}
       {tab === "history" && live && (
-        <HistoryTab places={live.places} now={live.now} vuln={vuln} narrow={narrow} lang={lang} />
+        <HistoryTab places={live.places} now={live.now} vuln={vuln} layout={layout} lang={lang} />
       )}
     </div>
   );
