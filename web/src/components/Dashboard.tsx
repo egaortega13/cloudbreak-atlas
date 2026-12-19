@@ -82,14 +82,22 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, layout
       const p = places.kelurahan[code];
       const at = selected.at ?? (p ? [p[3], p[4]] : null);
       if (!at) return null;
-      const content = kelurahanPopover(code, places, view.status, view.at, view.ref, lang);
+      const content = kelurahanPopover(
+        code,
+        places,
+        view.status,
+        timeline.reports6h[view.i] ?? null,
+        view.at,
+        view.ref,
+        lang,
+      );
       return { key: selected.id, at, fly: false, content };
     }
     const alert = view.alerts.find((a) => a.id === selected.id);
     if (!alert || alert.lon === null || alert.lat === null) return null;
     const content = alertPopover(alert, view.ref, lang);
     return { key: alert.id, at: [alert.lon, alert.lat], fly: true, content };
-  }, [places, view, selected, lang]);
+  }, [timeline, places, view, selected, lang]);
 
   const closeFocus = () => {
     const id = selected?.id;
@@ -140,7 +148,7 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, layout
           codes={codes}
           flagged={view.kpis.flagged}
           asOf={live ? new Date(now.generated_at) : view.at}
-          now={view.ref}
+          now={live ? view.ref : null}
           lang={lang}
         />
       )}

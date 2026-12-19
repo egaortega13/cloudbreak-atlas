@@ -8,7 +8,9 @@ export function SatelliteBanner({ data, lang }: { data: NowData; lang: Lang }) {
   const age = formatAge(data.kpis.satellite_last_acquired_at, new Date(data.generated_at), lang);
   return (
     <div className="sat-banner" data-testid="satellite-banner" role="status">
-      {t(lang, "satellite.none", { age })}
+      {data.kpis.satellite_last_acquired_at === null
+        ? t(lang, "satellite.never")
+        : t(lang, "satellite.none", { age })}
     </div>
   );
 }

@@ -71,6 +71,7 @@ export function kelurahanPopover(
   code: string,
   places: Places,
   status: Record<string, [StatusCode, Confidence]> | null,
+  reports6h: Record<string, number> | null,
   hourAt: Date,
   now: Date,
   lang: Lang,
@@ -95,6 +96,10 @@ export function kelurahanPopover(
     {
       label: t(lang, "confidence.title"),
       value: status === null ? "—" : t(lang, `confidence.${c}`),
+    },
+    {
+      label: t(lang, "pop.reports"),
+      value: reports6h === null ? "—" : String(reports6h[code] ?? 0),
     },
   ];
   if (p) {

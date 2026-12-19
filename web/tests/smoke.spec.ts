@@ -97,8 +97,8 @@ test("defaults to Bahasa Indonesia and toggles", async ({ page }) => {
 
 test("shows no-satellite banner", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("satellite-banner")).toContainText(
-    "Tidak ada citra satelit baru dalam 24 jam",
+  await expect(page.getByTestId("satellite-banner")).toHaveText(
+    "Belum ada peta banjir satelit dalam 24 jam",
   );
 });
 
@@ -110,6 +110,35 @@ test("stale chip", async ({ page }) => {
   await expect(chip).toHaveAttribute("data-stale", "true");
   await expect(chip).toContainText("basi");
   await expect(page.getByTestId("chip-bpbd_gauges")).toHaveAttribute("data-stale", "false");
+});
+
+test.describe("critique fixes", () => {
+  test("satellite KPI names a pass, not an image", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("kpi-satellite")).toContainText("Lintasan satelit");
+  });
+
+  test("severity badges use their own words and glyph", async ({ page }) => {
+    await page.goto("/");
+    const badge = page.getByTestId("alert-report:400300").locator(".badge");
+    await expect(badge).toHaveText("Berat");
+    await expect(badge.locator("svg.sev-bars")).toHaveCount(1);
+  });
+
+  test("stale sources are listed first", async ({ page }) => {
+    await page.unrouteAll();
+    await serve(page, "now-stale.json");
+    await page.goto("/");
+    await expect(page.locator(".chips > li").first()).toHaveAttribute("data-stale", "true");
+  });
+
+  test("history situation shows an absolute time at 375", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Riwayat" }).click();
+    await expect(page.getByTestId("situation")).toContainText("WIB");
+    await expect(page.getByTestId("situation")).not.toContainText("lalu");
+  });
 });
 
 test("alert click focuses map", async ({ page }) => {
@@ -287,6 +316,7 @@ test.describe("popover", () => {
     await expect(pop).toContainText("Banjir terkonfirmasi");
     await expect(pop).toContainText("HAND");
     await expect(pop).toContainText("1,5 m");
+    await expect(pop).toContainText("Laporan warga 6 jam");
     await expect(page.getByTestId("ring-marker")).toHaveCount(1);
     await page.screenshot({ path: "test-results/popover-kelurahan-1440.png" });
   });

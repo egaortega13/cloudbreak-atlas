@@ -38,21 +38,23 @@ export function Legend({ data, lang }: { data: NowData; lang: Lang }) {
       </ul>
       <h3>{t(lang, "legend.sources")}</h3>
       <ul className="chips">
-        {data.sources.map((s) => (
-          <li
-            key={s.id}
-            className="chip"
-            data-testid={`chip-${s.id}`}
-            data-stale={String(s.stale)}
-            title={s.last_observed_at ?? undefined}
-          >
-            <span>{t(lang, `source.${s.id}`)}</span>
-            <span className="chip-age">
-              {formatAge(s.last_observed_at ?? s.last_success_at, now, lang)}
-              {s.stale && <strong className="stale"> · {t(lang, "stale")}</strong>}
-            </span>
-          </li>
-        ))}
+        {[...data.sources]
+          .sort((a, b) => Number(b.stale) - Number(a.stale))
+          .map((s) => (
+            <li
+              key={s.id}
+              className="chip"
+              data-testid={`chip-${s.id}`}
+              data-stale={String(s.stale)}
+              title={s.last_observed_at ?? undefined}
+            >
+              <span>{t(lang, `source.${s.id}`)}</span>
+              <span className="chip-age">
+                {formatAge(s.last_observed_at ?? s.last_success_at, now, lang)}
+                {s.stale && <strong className="stale"> · {t(lang, "stale")}</strong>}
+              </span>
+            </li>
+          ))}
       </ul>
     </section>
   );
