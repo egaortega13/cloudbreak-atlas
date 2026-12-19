@@ -7,6 +7,7 @@ from pathlib import Path
 import geopandas as gpd
 import httpx
 import numpy as np
+import pandas as pd
 import pytest
 import respx
 from rasterio.transform import from_origin
@@ -153,3 +154,37 @@ def test_rerun_in_same_hour_keeps_rows(settings: Settings, monkeypatch: pytest.M
         assert gfm.ingest(run, con) == 0
     df = read_bronze(con, settings, "gfm_kelurahan")
     assert df is not None and len(df) == 2
+
+
+def test_to_grid_reprojects_fixture() -> None:
+    from rasterio.transform import from_origin
+
+    from floodlens.process.sar_masks import Grid
+
+    with zipfile.ZipFile(FIX / "product_crop.zip") as zf:
+        tiles = gfm.read_product(zf, (106.3, -6.9, 107.3, -5.9))
+    flood, _valid, transform, crs = tiles[0]
+    # a 20 m UTM grid over the fixture's footprint
+    from rasterio.warp import transform_bounds
+
+    half = transform.a * 100  # the fixture's north-west quarter
+    w, _s, _e, n = transform_bounds(
+        crs, "EPSG:32748", transform.c, transform.f - half, transform.c + half, transform.f
+    )
+    grid = Grid(from_origin(round(w, -1), round(n, -1), 20, 20), 200, 200)
+    res = gfm.to_grid(tiles, grid)
+    assert res.flood.shape == (200, 200) and res.flood.dtype == bool
+    assert res.flood.sum() > 0 and not (res.flood & ~res.valid).any()
+    assert not res.cropland_flag.any()
+
+
+@respx.mock
+def test_masks_for_range_yields_products(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GFM_USER", "x")
+    monkeypatch.setenv("GFM_PASS", "y")
+    _mock_api(respx.mock)
+    out = gfm.masks_for_range(
+        pd.Timestamp("2026-12-01", tz="UTC"), pd.Timestamp("2026-12-31", tz="UTC")
+    )
+    assert out and all(len(tiles) >= 1 for _, tiles in out)
+    assert all("product_id" in p for p, _ in out)

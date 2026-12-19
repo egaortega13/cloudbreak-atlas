@@ -11,7 +11,7 @@ import io
 import os
 import zipfile
 from datetime import timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import duckdb
 import geopandas as gpd
@@ -21,7 +21,9 @@ import pandas as pd
 from affine import Affine
 from rasterio import features
 from rasterio.crs import CRS
+from rasterio.enums import Resampling
 from rasterio.io import MemoryFile
+from rasterio.warp import reproject
 from rasterio.windows import Window, from_bounds
 from shapely.geometry import box, shape
 
@@ -29,6 +31,10 @@ from floodlens.config import load_aoi
 from floodlens.lake import append_bronze, read_bronze, read_static_gdf
 from floodlens.schemas import GfmExtentSchema, GfmKelurahanSchema
 from floodlens.settings import Settings
+
+if TYPE_CHECKING:
+    from floodlens.process.otsu import MaskResult
+    from floodlens.process.sar_masks import Grid
 
 API = "https://api.gfm.eodc.eu/v2"
 # AOI "Cloudbreak Atlas Jabodetabek" (= config aoi_bbox), created 2026-12-19
@@ -144,16 +150,17 @@ def _products(
     return [p for p in products if pd.Timestamp(p["product_time"], tz="UTC") > since]
 
 
-def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
-    """New GFM products since the last ingested one -> bronze gfm_kelurahan and gfm_extent."""
-    bounds = load_aoi()
-    kelurahan = read_static_gdf(con, settings, "kelurahan")
-    kelurahan = kelurahan[kelurahan.intersects(box(*bounds))]
-    fractions, extents = [], []
+def masks_for_range(
+    start: pd.Timestamp,
+    end: pd.Timestamp,
+    bounds: tuple[float, float, float, float] | None = None,
+) -> list[tuple[dict[str, Any], list[Tile]]]:
+    """Flood/valid tiles over the AOI for every GFM product after `start` up to `end`."""
+    bounds = bounds or load_aoi()
+    out = []
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
         headers, _ = _login(client)
-        until = pd.Timestamp(settings.run_ts)
-        for p in _products(client, headers, _since(con, settings), until):
+        for p in _products(client, headers, start, end):
             # Per scene, not per product: the product download holds only one of its tiles.
             link = client.get(
                 f"{API}/download/scene-product/{p['cell_code']}/{AOI_ID}", headers=headers
@@ -162,19 +169,46 @@ def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
             blob = client.get(link.json()["download_link"])
             blob.raise_for_status()
             with zipfile.ZipFile(io.BytesIO(blob.content)) as zf:
-                tiles = read_product(zf, bounds)
-            meta = {
-                "product_id": p["product_id"],
-                "acquired_at": pd.Timestamp(p["product_time"], tz="UTC"),
-            }
-            if not tiles:
-                continue
-            per_tile = [kelurahan_fractions(*t, kelurahan) for t in tiles]
-            frac = pd.concat(per_tile).groupby("kelurahan_code", as_index=False).sum()
-            fractions.append(frac.assign(**meta))
-            for flood, _valid, transform, crs in tiles:
-                shapes = polygonize(flood, transform, crs)
-                extents.append(pd.DataFrame({**meta, "geometry_wkt": shapes.geometry.to_wkt()}))
+                out.append((p, read_product(zf, bounds)))
+    return out
+
+
+def to_grid(tiles: list[Tile], grid: "Grid") -> "MaskResult":
+    """GFM flood/valid tiles warped (nearest) onto a SAR grid; GFM has no cropland flag."""
+    from floodlens.process.otsu import MaskResult
+
+    flood = np.zeros((grid.height, grid.width), bool)
+    valid = np.zeros_like(flood)
+    for f, v, transform, crs in tiles:
+        for src, dst in ((f & v, flood), (v, valid)):
+            part = np.zeros(dst.shape, "uint8")
+            reproject(
+                src.astype("uint8"), part, src_transform=transform, src_crs=crs,
+                dst_transform=grid.transform, dst_crs=grid.crs, resampling=Resampling.nearest,
+            )  # fmt: skip
+            dst |= part.astype(bool)
+    return MaskResult(flood & valid, valid, np.zeros_like(flood))
+
+
+def ingest(settings: Settings, con: duckdb.DuckDBPyConnection) -> int:
+    """New GFM products since the last ingested one -> bronze gfm_kelurahan and gfm_extent."""
+    bounds = load_aoi()
+    kelurahan = read_static_gdf(con, settings, "kelurahan")
+    kelurahan = kelurahan[kelurahan.intersects(box(*bounds))]
+    fractions, extents = [], []
+    for p, tiles in masks_for_range(_since(con, settings), pd.Timestamp(settings.run_ts), bounds):
+        meta = {
+            "product_id": p["product_id"],
+            "acquired_at": pd.Timestamp(p["product_time"], tz="UTC"),
+        }
+        if not tiles:
+            continue
+        per_tile = [kelurahan_fractions(*t, kelurahan) for t in tiles]
+        frac = pd.concat(per_tile).groupby("kelurahan_code", as_index=False).sum()
+        fractions.append(frac.assign(**meta))
+        for flood, _valid, transform, crs in tiles:
+            shapes = polygonize(flood, transform, crs)
+            extents.append(pd.DataFrame({**meta, "geometry_wkt": shapes.geometry.to_wkt()}))
     if not fractions:
         return 0  # nothing new: keep this hour's partition (a same-hour retry must not wipe it)
     frac_df = pd.concat(fractions)
