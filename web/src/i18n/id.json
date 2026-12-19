@@ -99,5 +99,12 @@
   "method.limit.replay": "Pemutaran ulang tidak memuat peringatan BMKG dan pos duga air historis.",
   "method.report": "Laporan validasi",
   "method.doc": "Dokumen metode",
-  "method.hitnews": "Hit (hanya berita)"
+  "method.hitnews": "Hit (hanya berita)",
+  "scrub.title": "Linimasa 7 hari",
+  "scrub.label": "Jam yang ditampilkan",
+  "scrub.now": "Terkini",
+  "scrub.missing": "Tidak ada data jam ini",
+  "scrub.pass": "Lintasan satelit",
+  "alerts.liveonly": "Peringatan BMKG hanya untuk jam terkini",
+  "alerts.empty_past": "Tidak ada peringatan pada jam ini."
 }

@@ -445,3 +445,4 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M3: event timelines are static files in `web/public/events/`, written by `publish-events` from the replay lakes | Past events never change; no R2 upload or credentials are needed, and each file stays under 5 MB |
 | 2026-12-19 | M3: satellite extent polygons and BMKG warnings show only at the latest hour; past hours show status, rain, gauges, reports and pass ticks | Polygons per pass would make the event files large, and warnings have no archive. The status already includes the satellite flag |
 | 2026-12-19 | M3: gauge KPIs and chart lines are not filtered by the AOI | Floodgates and upstream posts (Katulampa, Depok) warn about areas downstream of them, not around them |
+| 2026-12-20 | M3: UI typeface is Inter (self-hosted via `@fontsource-variable/inter`), replacing Plus Jakarta Sans | Owner request; Inter has tabular figures and holds up at the small sizes of KPI labels and the scrubber |

@@ -18,7 +18,7 @@ import {
   VULN_COLORS,
   VULN_NODATA,
 } from "../theme";
-import type { Alert, NowData, VulnData, VulnRow } from "../types";
+import type { Alert, Confidence, StatusCode, VulnData, VulnRow } from "../types";
 import { VulnLegend } from "./Legend";
 
 // The bundle loses maplibre's own worker path (it is built at runtime); ship the file and point to it.
@@ -197,18 +197,25 @@ function vulnBody(name: string, row: VulnRow | undefined, lang: Lang): HTMLEleme
 }
 
 interface Props {
-  data: NowData;
+  /** Status at the chosen hour; null = no run that hour (hatched "no data", never "safe"). */
+  status: Record<string, [StatusCode, Confidence]> | null;
+  reports: FeatureCollection;
+  gauges: FeatureCollection;
+  /** Satellite polygons exist only for the live hour; null elsewhere. */
+  satellite: FeatureCollection | null;
   vuln: VulnData | null;
   mode: Mode;
   onMode: (mode: Mode) => void;
   /** False on phones, where the vulnerability legend sits in the bottom sheet instead. */
   overlayLegend: boolean;
-  geo: Record<"reports" | "gauges" | "satellite", FeatureCollection | null>;
-  focus: Alert | null;
+  selected: Alert | null;
   lang: Lang;
 }
 
-export function MapView({ data, vuln, mode, onMode, overlayLegend, geo, focus, lang }: Props) {
+export function MapView(props: Props) {
+  const { status, reports, gauges, satellite, vuln, mode, onMode, overlayLegend, lang } = props;
+  const focus = props.selected;
+  const noData = status === null;
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   // The click handler is registered once; it reads the latest data through these refs.
@@ -268,21 +275,23 @@ export function MapView({ data, vuln, mode, onMode, overlayLegend, geo, focus, l
     if (!map) return;
     const at = (id: string) => ({ source: "kelurahan", sourceLayer: "kelurahan", id });
     map.removeFeatureState({ source: "kelurahan", sourceLayer: "kelurahan" });
-    for (const [code, [status, confidence]] of Object.entries(data.kelurahan)) {
-      map.setFeatureState(at(code), { status, confidence });
+    for (const [code, [s, confidence]] of Object.entries(status ?? {})) {
+      map.setFeatureState(at(code), { status: s, confidence });
     }
     for (const [code, [relative]] of Object.entries(vuln?.kelurahan ?? {})) {
       map.setFeatureState(at(code), { vuln: relative });
     }
-  }, [map, data, vuln]);
+  }, [map, status, vuln]);
 
   useEffect(() => {
     if (!map) return;
-    for (const name of ["reports", "gauges", "satellite"] as const) {
-      const fc = geo[name];
-      if (fc) (map.getSource(name) as maplibregl.GeoJSONSource).setData(fc);
-    }
-  }, [map, geo]);
+    const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
+    const set = (name: string, fc: FeatureCollection) =>
+      (map.getSource(name) as maplibregl.GeoJSONSource).setData(fc);
+    set("reports", reports);
+    set("gauges", gauges);
+    set("satellite", satellite ?? empty);
+  }, [map, reports, gauges, satellite]);
 
   useEffect(() => {
     if (!map) return;
@@ -297,8 +306,10 @@ export function MapView({ data, vuln, mode, onMode, overlayLegend, geo, focus, l
     // A breakdown left open would sit on top of the hazard layer; it is also in one language.
     popupRef.current?.remove();
     map.setLayoutProperty("kelurahan-vuln", "visibility", vulnMode ? "visible" : "none");
-    map.setLayoutProperty("kelurahan-fill", "visibility", vulnMode ? "none" : "visible");
-  }, [map, mode]);
+    // No run that hour: no status fill at all, so nothing reads as "no indication".
+    const hidden = vulnMode || noData;
+    map.setLayoutProperty("kelurahan-fill", "visibility", hidden ? "none" : "visible");
+  }, [map, mode, noData]);
 
   useEffect(() => {
     if (!map || !focus || focus.lon === null || focus.lat === null) return;
@@ -328,6 +339,11 @@ export function MapView({ data, vuln, mode, onMode, overlayLegend, geo, focus, l
   return (
     <div className="map-wrap">
       <div ref={el} className="map" data-testid="map" />
+      {status === null && mode !== "vulnerability" && (
+        <div className="map-nodata" data-testid="map-nodata" role="status">
+          <span>{t(lang, "scrub.missing")}</span>
+        </div>
+      )}
       <div className="map-toggle" role="group">
         {(["map", "satellite", "vulnerability"] as const).map((m) => (
           <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>

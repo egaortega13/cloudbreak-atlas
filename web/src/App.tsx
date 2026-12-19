@@ -1,19 +1,21 @@
 import type { FeatureCollection } from "geojson";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { aoiCodes, type Aoi } from "./aoi";
 import { AlertRail } from "./components/AlertRail";
 import { KpiStrip } from "./components/KpiStrip";
 import { Legend, VulnLegend } from "./components/Legend";
 import { MapView, type Mode } from "./components/MapView";
 import { MethodTab } from "./components/MethodTab";
 import { SatelliteBanner } from "./components/SatelliteBanner";
+import { Scrubber } from "./components/Scrubber";
 import { TabBar, type Tab } from "./components/TabBar";
 import { TopBar } from "./components/TopBar";
-import { loadGeo, loadNow, loadVuln } from "./data";
+import { loadGeo, loadNow, loadPlaces, loadTimeline, loadVuln } from "./data";
 import { getLang, setLang, t, type Lang } from "./i18n";
-import type { Alert, NowData, VulnData } from "./types";
-
-type Geo = Record<"reports" | "gauges" | "satellite", FeatureCollection | null>;
-const NO_GEO: Geo = { reports: null, gauges: null, satellite: null };
+import { kpisAt } from "./kpis";
+import { affectedSeries } from "./series";
+import { alertsAt, gaugesFc, hourTime, reportsFc, statusAt } from "./timeline";
+import type { NowData, Places, Timeline, VulnData } from "./types";
 
 const NARROW = "(max-width: 1023px)";
 function useNarrow(): boolean {
@@ -27,29 +29,38 @@ function useNarrow(): boolean {
   );
 }
 
+interface Live {
+  now: NowData;
+  timeline: Timeline;
+  places: Places;
+}
+
 export default function App() {
   const narrow = useNarrow();
   const [lang, setLangState] = useState<Lang>(getLang);
-  const [data, setData] = useState<NowData | null>(null);
-  const [geo, setGeo] = useState<Geo>(NO_GEO);
+  const [live, setLive] = useState<Live | null>(null);
+  const [satellite, setSatellite] = useState<FeatureCollection | null>(null);
   const [vuln, setVuln] = useState<VulnData | null>(null);
   const [mode, setMode] = useState<Mode>("map");
   const [error, setError] = useState(false);
-  const [focus, setFocus] = useState<Alert | null>(null);
   const [tab, setTab] = useState<Tab>("now");
+  // null = follow the latest hour.
+  const [hour, setHour] = useState<number | null>(null);
+  const [aoi] = useState<Aoi>({ kind: "all" });
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
   useEffect(() => {
-    loadNow().then(setData, () => setError(true));
+    Promise.all([loadNow(), loadTimeline(), loadPlaces()]).then(
+      ([now, timeline, places]) => setLive({ now, timeline, places }),
+      () => setError(true),
+    );
     // Missing file = not built yet; the layer then says so explicitly.
     loadVuln().then(setVuln, () => setVuln(null));
-    Promise.all([loadGeo("reports"), loadGeo("gauges"), loadGeo("satellite")]).then(
-      ([reports, gauges, satellite]) => setGeo({ reports, gauges, satellite }),
-      () => setGeo(NO_GEO),
-    );
+    loadGeo("satellite").then(setSatellite, () => setSatellite(null));
   }, []);
 
   const toggleLang = () => {
@@ -58,51 +69,89 @@ export default function App() {
     setLangState(next);
   };
 
+  const codes = useMemo(() => (live ? aoiCodes(live.places, aoi) : []), [live, aoi]);
+  const indicated = useMemo(
+    () => (live ? affectedSeries(live.timeline, codes).indicated : []),
+    [live, codes],
+  );
+
+  const view = useMemo(() => {
+    if (!live) return null;
+    const { now, timeline, places } = live;
+    const last = timeline.hours - 1;
+    const i = hour ?? last;
+    const isNow = i === last;
+    return {
+      i,
+      isNow,
+      at: hourTime(timeline, i),
+      kpis: kpisAt(timeline, places, i, codes),
+      // The live hour keeps now.json's alerts (BMKG warnings, satellite); past hours rebuild
+      // gauges and reports from the timeline.
+      alerts: isNow ? now.alerts : alertsAt(timeline, i),
+      status: statusAt(timeline, i),
+      reports: reportsFc(timeline, i),
+      gauges: gaugesFc(timeline, i),
+    };
+  }, [live, hour, codes]);
+
+  const focus = view?.alerts.find((a) => a.id === selected) ?? null;
+
   return (
     <div className={tab === "method" ? "app method-view" : "app"}>
-      <TopBar lang={lang} generatedAt={data?.generated_at ?? null} onToggleLang={toggleLang}>
+      <TopBar lang={lang} generatedAt={live?.now.generated_at ?? null} onToggleLang={toggleLang}>
         <TabBar tab={tab} lang={lang} onTab={setTab} />
       </TopBar>
       {tab === "method" && <MethodTab lang={lang} />}
       {tab === "now" && error && <p className="state error">{t(lang, "error")}</p>}
-      {tab === "now" && !data && !error && <p className="state">{t(lang, "loading")}</p>}
-      {tab === "now" && data && (
+      {tab === "now" && !live && !error && <p className="state">{t(lang, "loading")}</p>}
+      {tab === "now" && live && view && (
         <>
-          <KpiStrip data={data} lang={lang} />
+          <KpiStrip kpis={view.kpis} at={view.at} lang={lang} />
           <main className="body">
             <AlertRail
-              alerts={data.alerts}
+              alerts={view.alerts}
               lang={lang}
               selected={focus?.id ?? null}
-              onSelect={setFocus}
+              onSelect={(a) => setSelected(a.id)}
+              past={!view.isNow}
             >
               {narrow && (
                 <div className="sheet-legend">
                   {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
-                  <Legend data={data} lang={lang} />
+                  <Legend data={live.now} lang={lang} />
                 </div>
               )}
             </AlertRail>
             <section className="center">
               <MapView
-                data={data}
+                status={view.status}
+                reports={view.reports}
+                gauges={view.gauges}
+                satellite={view.isNow ? satellite : null}
                 vuln={vuln}
                 mode={mode}
                 onMode={setMode}
                 overlayLegend={!narrow}
-                geo={geo}
-                focus={focus}
+                selected={focus}
                 lang={lang}
               />
-              <SatelliteBanner data={data} lang={lang} />
+              {view.isNow && <SatelliteBanner data={live.now} lang={lang} />}
             </section>
             {!narrow && (
               <aside className="side">
-                <Legend data={data} lang={lang} />
+                <Legend data={live.now} lang={lang} />
                 <p className="muted soon">{t(lang, "charts.soon")}</p>
               </aside>
             )}
           </main>
+          <Scrubber
+            timeline={live.timeline}
+            hour={view.i}
+            onHour={(h) => setHour(h === live.timeline.hours - 1 ? null : h)}
+            indicated={indicated}
+            lang={lang}
+          />
         </>
       )}
     </div>

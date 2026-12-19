@@ -38,9 +38,10 @@ test("renders map and KPIs", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByTestId("kpi-flagged")).toContainText("2");
-  await expect(page.getByTestId("kpi-rain")).toContainText("41,5");
+  // KPIs come from the timeline: the last hour's IMERG has not arrived yet, so no rain value.
+  await expect(page.getByTestId("kpi-rain")).toContainText("—");
   await expect(page.getByTestId("kpi-gauge")).toContainText("Manggarai BKB");
-  await expect(page.getByTestId("kpi-satellite")).toContainText("—");
+  await expect(page.getByTestId("kpi-satellite")).toContainText("6 jam lalu");
 });
 
 test("map worker loads in the built app", async ({ page }) => {
@@ -164,3 +165,50 @@ for (const width of [1440, 375]) {
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   });
 }
+
+test.describe("scrubber", () => {
+  test("scrubber starts at the latest hour", async ({ page }) => {
+    await page.goto("/");
+    const slider = page.getByRole("slider");
+    await expect(slider).toHaveAttribute("aria-valuenow", "3");
+    await expect(slider).toHaveAttribute("aria-valuemax", "3");
+    await expect(slider).toHaveAttribute("aria-valuetext", /12\.00 WIB/);
+  });
+
+  test("arrow keys step one hour and the KPI updates", async ({ page }) => {
+    await page.goto("/");
+    const slider = page.getByRole("slider");
+    await expect(page.getByTestId("kpi-flagged")).toContainText("2");
+    await slider.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(slider).toHaveAttribute("aria-valuenow", "1");
+    await expect(page.getByTestId("kpi-flagged")).toContainText("1");
+    await page.keyboard.press("End");
+    await expect(slider).toHaveAttribute("aria-valuenow", "3");
+  });
+
+  test("scrub to a missing hour shows no-data", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("slider").focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByText("Tidak ada data jam ini")).toBeVisible();
+    await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText(/^—/);
+    await page.screenshot({ path: "test-results/scrub-missing-1440.png" });
+  });
+
+  test("pass ticks are marked", async ({ page }) => {
+    // The fixture's pass is before the window (it feeds pass age); add one inside it.
+    await page.route("**/data/timeline.json", (route) => {
+      const tl = JSON.parse(fixture("timeline.json")) as { passes: string[] };
+      tl.passes.push("2026-01-23T03:20:00Z");
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(tl),
+      });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("pass-tick")).toHaveCount(1);
+  });
+});

@@ -1,6 +1,8 @@
 import { formatAge } from "../format";
 import { t, type Lang } from "../i18n";
-import type { NowData, Severity } from "../types";
+import type { HourKpis } from "../kpis";
+import { HOUR_MS } from "../timeline";
+import type { Severity } from "../types";
 import { SeverityBadge } from "./SeverityBadge";
 
 interface TileProps {
@@ -32,32 +34,17 @@ function Tile({ id, label, value, lang, extra }: TileProps) {
   );
 }
 
-export function KpiStrip({ data, lang }: { data: NowData; lang: Lang }) {
-  const k = data.kpis;
+export function KpiStrip({ kpis, at, lang }: { kpis: HourKpis; at: Date; lang: Lang }) {
   const num = new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-GB", {
     maximumFractionDigits: 1,
   });
-  const g = k.gauge_worst;
+  const g = kpis.gaugeWorst;
+  const n = (x: number | null) => (x === null ? null : num.format(x));
   return (
     <section className="kpis" aria-label="KPI">
-      <Tile
-        id="flagged"
-        label={t(lang, "kpi.flagged")}
-        value={num.format(k.kelurahan_flagged)}
-        lang={lang}
-      />
-      <Tile
-        id="reports"
-        label={t(lang, "kpi.reports")}
-        value={num.format(k.reports_6h)}
-        lang={lang}
-      />
-      <Tile
-        id="rain"
-        label={t(lang, "kpi.rain")}
-        value={k.rain_3h_max_mm === null ? null : num.format(k.rain_3h_max_mm)}
-        lang={lang}
-      />
+      <Tile id="flagged" label={t(lang, "kpi.flagged")} value={n(kpis.flagged)} lang={lang} />
+      <Tile id="reports" label={t(lang, "kpi.reports")} value={n(kpis.reports6h)} lang={lang} />
+      <Tile id="rain" label={t(lang, "kpi.rain")} value={n(kpis.rain3hMax)} lang={lang} />
       <Tile
         id="gauge"
         label={t(lang, "kpi.gauge")}
@@ -76,9 +63,9 @@ export function KpiStrip({ data, lang }: { data: NowData; lang: Lang }) {
         id="satellite"
         label={t(lang, "kpi.satellite")}
         value={
-          k.satellite_last_acquired_at === null
+          kpis.passAgeH === null
             ? null
-            : formatAge(k.satellite_last_acquired_at, new Date(data.generated_at), lang)
+            : formatAge(new Date(at.getTime() - kpis.passAgeH * HOUR_MS).toISOString(), at, lang)
         }
         lang={lang}
       />

@@ -1,4 +1,4 @@
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/inter";
 
 :root {
   --bg: #0b0f14;
@@ -12,7 +12,7 @@
   --rail: 300px;
   --side: 320px;
   color-scheme: dark;
-  font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  font-family: "Inter Variable", system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
@@ -62,7 +62,7 @@ button {
 
 .app {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
 }
@@ -366,6 +366,98 @@ button {
   color: var(--text);
 }
 
+/* No gold run that hour: hatched over the whole map, never an empty "safe" map. */
+.map-nodata {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(11 15 20 / 0.55) 0 8px,
+    rgb(139 152 165 / 0.16) 8px 10px
+  );
+}
+.map-nodata span {
+  padding: 6px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: rgb(17 22 29 / 0.94);
+}
+.rail-note {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+/* Scrubber: a 7-day histogram of flagged kelurahan; the strip itself is the slider. */
+.scrubber {
+  display: grid;
+  gap: 4px;
+  padding: 6px 16px 8px;
+  background: var(--panel);
+  border-top: 1px solid var(--hairline);
+}
+.scrub-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}
+.scrub-readout time {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.scrub-now {
+  color: var(--focus);
+}
+.scrub-range {
+  margin-left: auto;
+  font-size: 12px;
+}
+.scrub-track {
+  position: relative;
+  height: 40px;
+  cursor: pointer;
+  touch-action: none;
+  border-bottom: 1px solid var(--hairline);
+}
+.scrub-track:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.scrub-chart {
+  position: absolute;
+  inset: 0;
+}
+.scrub-gap,
+.scrub-pass,
+.scrub-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.scrub-gap {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(139 152 165 / 0.35) 3px 4px);
+}
+/* Satellite pass: a short cyan tick hanging from the top edge. */
+.scrub-pass {
+  bottom: auto;
+  height: 10px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--focus);
+  border-radius: 1px;
+}
+.scrub-handle {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 0 3px rgb(230 237 243 / 0.15);
+}
+
 /* Below 1024 px: full-screen map, scrolling KPI strip, alerts as a bottom sheet. */
 @media (max-width: 1023px) {
   .topbar {
@@ -419,6 +511,15 @@ button {
   .sheet-legend {
     display: block;
     margin-top: 16px;
+  }
+  .scrubber {
+    padding: 4px 12px 6px;
+  }
+  .scrub-range {
+    display: none;
+  }
+  .scrub-track {
+    height: 28px;
   }
   .sat-banner {
     top: 52px;
