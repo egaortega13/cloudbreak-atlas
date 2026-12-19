@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     backfill = sub.add_parser("backfill", help="replay one validation event hour by hour (v1)")
     backfill.add_argument("event_id")
     backfill.add_argument("--step-hours", type=int, default=1)
+    backfill.add_argument("--replay-only", action="store_true", help="skip the archive ingest")
     sub.add_parser(
         "validate-stage2", help="score all SAR methods per kelurahan; choose the v1 mask"
     )
@@ -88,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.task == "backfill":
         from floodlens.backfill import backfill as run_backfill
 
-        print(run_backfill(args.event_id, args.step_hours))
+        print(run_backfill(args.event_id, args.step_hours, args.replay_only))
     elif args.task == "validate-stage2":
         import pandas as pd
 

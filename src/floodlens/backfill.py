@@ -40,12 +40,17 @@ def replay(settings: Settings, hours: list[datetime]) -> None:
         run_dbt(s, {"replay_rain_latency_hours": REPLAY_RAIN_LATENCY_HOURS})
 
 
-def backfill(event_id: str, step_hours: int = 1) -> Path:
+def backfill(event_id: str, step_hours: int = 1, replay_only: bool = False) -> Path:
+    """replay_only: the window is already in bronze (e.g. after `sar_mask` changed)."""
     event = load_events()[event_id]
     start, end = event.window_start, event.window_end
     lake = Path(event_lake(event_id))
     settings = replace(load_settings(end, "v1"), lake_root=str(lake))
     con = connect(settings)
+    hours = pd.date_range(start, end, freq=f"{step_hours}h", inclusive="left")
+    if replay_only:
+        replay(settings, [h.to_pydatetime() for h in hours])
+        return lake
     static = lake / "static"
     static.mkdir(parents=True, exist_ok=True)
     live = load_settings(end, "v1")
@@ -60,6 +65,5 @@ def backfill(event_id: str, step_hours: int = 1) -> Path:
     for p in event.passes:
         s = replace(settings, run_ts=pd.Timestamp(p.time).ceil("h").to_pydatetime())
         log.info("%s gfm at %s: %d rows", event_id, s.run_ts, gfm.ingest(s, con))
-    hours = pd.date_range(start, end, freq=f"{step_hours}h", inclusive="left")
     replay(settings, [h.to_pydatetime() for h in hours])
     return lake
