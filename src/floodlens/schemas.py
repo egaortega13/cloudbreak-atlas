@@ -105,3 +105,20 @@ BpsKabkotaSchema = pa.DataFrameSchema(
     },
     strict=True,
 )
+
+
+SarKelurahanSchema = pa.DataFrameSchema(
+    {
+        "pass_time": pa.Column(UTC),
+        "method": pa.Column(str, pa.Check.isin(["otsu", "unet", "gfm"])),
+        "kelurahan_code": pa.Column(str),
+        "observed_m2": pa.Column(float, pa.Check.gt(0)),
+        "flooded_m2": pa.Column(float, pa.Check.ge(0)),
+        "cropland_flooded_m2": pa.Column(float, pa.Check.ge(0)),
+        "open_m2": pa.Column(float, pa.Check.ge(0)),
+        "observed_share": pa.Column(float, pa.Check.in_range(0, 1.0001)),
+        "flood_fraction": pa.Column(float, pa.Check.in_range(0, 1)),
+    },
+    strict=True,
+    unique=["pass_time", "method", "kelurahan_code"],
+)
