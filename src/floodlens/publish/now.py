@@ -245,8 +245,11 @@ def write_public(settings: Settings, out_dir: Path = Path("dist/public")) -> lis
         settings.run_ts,
         settings.method["gfm_max_age_hours"],
     )
+    from floodlens.publish.timeline import build_places, live_timeline
+
     files = {"now.json": now, "reports.geojson": reports, "gauges.geojson": gauges,
-             "satellite.geojson": satellite,
+             "satellite.geojson": satellite, "timeline.json": live_timeline(con, settings),
+             "places.json": build_places(con, settings),
              "vulnerability.json": vulnerability_json(
                  _gold(con, settings, "kelurahan_vulnerability"))}  # fmt: skip
     out_dir.mkdir(parents=True, exist_ok=True)
