@@ -64,13 +64,19 @@ def dbt_target(settings: Settings) -> str:
     return "r2" if settings.lake_root.startswith("r2://") else "lake"
 
 
-def run_dbt(settings: Settings, extra_vars: dict[str, object] | None = None) -> None:
+def run_dbt(
+    settings: Settings, extra_vars: dict[str, object] | None = None, unit_tests: bool = False
+) -> None:
+    """dbt build. Unit tests are code checks for pytest/CI, not for every pipeline run: where the
+    clock steps back (WSL2 containers), dbt leaves a unit test unresolved and the build crashes."""
     if "://" not in settings.lake_root:
         for name in GOLD:
             part = Path(settings.lake_root) / "gold" / name / f"run_ts={settings.run_ts:%Y%m%dT%H}"
             part.mkdir(parents=True, exist_ok=True)
     args = ["build", "--project-dir", str(DBT_DIR), "--profiles-dir", str(DBT_DIR)]
     args += ["--target", dbt_target(settings)]
+    if not unit_tests:
+        args += ["--exclude-resource-type", "unit_test"]
     result = dbtRunner().invoke(
         [*args, "--vars", json.dumps({**dbt_vars(settings), **(extra_vars or {})})]
     )

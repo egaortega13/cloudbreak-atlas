@@ -1,11 +1,15 @@
 """dbt build on a tiny fixture lake (method v0)."""
 
+import json
+import os
+from pathlib import Path
+
 import geopandas as gpd
 import pandas as pd
 from lake_seed import seed_lake
 
 from floodlens.lake import connect
-from floodlens.process.transform import run_dbt
+from floodlens.process.transform import DBT_DIR, run_dbt
 from floodlens.settings import Settings
 
 
@@ -15,9 +19,16 @@ def _gold(settings: Settings, mart: str) -> pd.DataFrame:
     return con.execute(f"select * from read_parquet('{path}')").df()
 
 
+def _ran_unit_tests() -> bool:
+    target = Path(os.environ.get("DBT_TARGET_PATH") or DBT_DIR / "target")
+    results = json.loads((target / "run_results.json").read_text(encoding="utf8"))["results"]
+    return any(r["unique_id"].startswith("unit_test.") for r in results)
+
+
 def test_dbt_build_on_fixture_lake(settings: Settings, kelurahan_gdf: gpd.GeoDataFrame) -> None:
     seed_lake(settings, kelurahan_gdf)
-    run_dbt(settings)
+    run_dbt(settings, unit_tests=True)
+    assert _ran_unit_tests()
     st = _gold(settings, "kelurahan_status").set_index("kelurahan_code")
     assert st.loc["31.71.01.1001", "status"] == 1
     assert st.loc["31.71.01.1001", "rain_3h_mm"] == 45.0
@@ -30,6 +41,9 @@ def test_dbt_build_on_fixture_lake(settings: Settings, kelurahan_gdf: gpd.GeoDat
 def test_failed_run_marks_stale(settings: Settings, kelurahan_gdf: gpd.GeoDataFrame) -> None:
     seed_lake(settings, kelurahan_gdf, failed=("petabencana_reports",))
     run_dbt(settings)
+    # Pipeline runs skip unit tests: in the Airflow container the clock can step back, and dbt
+    # then leaves a unit test unresolved (created_at < started_at) and crashes the build.
+    assert not _ran_unit_tests()
     src = _gold(settings, "source_status").set_index("source")
     assert bool(src.loc["petabencana_reports", "is_stale"])
     assert not bool(src.loc["bmkg_cap", "is_stale"])  # ok run with 0 rows (Review Focus 2)
