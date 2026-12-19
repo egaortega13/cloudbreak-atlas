@@ -4,7 +4,7 @@ import logging
 
 SOURCES = ("petabencana", "bpbd", "bmkg", "rain", "gfm")
 # M2 tasks read the v1 method (SAR thresholds)
-V1_TASKS = {"build-sar-masks", "validate-stage1", "sar-event"}
+V1_TASKS = {"build-sar-masks", "validate-stage1", "sar-event", "validate-stage2"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,6 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     sar_event.add_argument("event_id")
     truth = sub.add_parser("build-truth", help="build one event's flood truth table")
     truth.add_argument("event_id")
+    sub.add_parser(
+        "validate-stage2", help="score all SAR methods per kelurahan; choose the v1 mask"
+    )
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -71,6 +74,20 @@ def main(argv: list[str] | None = None) -> int:
 
         kelurahan = read_static_gdf(connect(settings), settings, "kelurahan")
         print(build_truth(args.event_id, kelurahan))
+    elif args.task == "validate-stage2":
+        import pandas as pd
+
+        from floodlens.validate import stage2 as s2
+        from floodlens.validate.stage1 import OUT as STAGE1
+
+        table, agree = s2.stage2(settings), s2.agreement()
+        s2.STAGE2_OUT.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(s2.STAGE2_OUT, index=False, float_format="%.4f")
+        agree.to_csv(s2.AGREEMENT_OUT, index=False, float_format="%.4f")
+        print(table.to_string(index=False))
+        for row in table[(table.event != "all") & (table.n_scored < 10)].itertuples():
+            print(f"note: {row.event} {row.method} scored only {row.n_scored} kelurahan")
+        print(f"chosen sar_mask: {s2.choose_mask(table, pd.read_csv(STAGE1))}")
     elif args.task == "ingest":
         from floodlens.lake import connect
 

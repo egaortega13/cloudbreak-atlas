@@ -24,6 +24,7 @@ M2_TASKS = (
     "validate-stage1",
     "sar-event",
     "build-truth",
+    "validate-stage2",
 )
 
 
