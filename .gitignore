@@ -8,6 +8,8 @@ data/
 !web/src/data/
 dist/
 *.tif
+# Test fixtures are a few KB each (Sen1Floods11 chips, CC BY 4.0).
+!tests/fixtures/**/*.tif
 *.pmtiles
 !web/tests/fixtures/static/*.pmtiles
 *.duckdb
