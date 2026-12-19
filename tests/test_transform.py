@@ -3,9 +3,11 @@
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import geopandas as gpd
 import pandas as pd
+import pytest
 from lake_seed import seed_lake
 
 from floodlens.lake import connect
@@ -67,3 +69,36 @@ def test_dbt_target_follows_lake(settings: Settings) -> None:
 
     assert dbt_target(settings) == "lake"
     assert dbt_target(replace(settings, lake_root="r2://floodlens-lake")) == "r2"
+
+
+class _FlakyRunner:
+    """dbtRunner stand-in: fails `fails` times, then succeeds."""
+
+    calls = 0
+
+    def __init__(self, fails: int) -> None:
+        self.fails = fails
+
+    def __call__(self) -> "_FlakyRunner":
+        return self
+
+    def invoke(self, args: list[str]) -> SimpleNamespace:
+        _FlakyRunner.calls += 1
+        return SimpleNamespace(success=_FlakyRunner.calls > self.fails, exception=None)
+
+
+def test_dbt_retries_a_failed_build(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Airflow container's clock steps back (WSL2): a step during dbt's parse leaves nodes
+    unresolved and that one build fails. The next build is clean."""
+    import floodlens.process.transform as transform
+
+    _FlakyRunner.calls = 0
+    monkeypatch.setattr(transform, "dbtRunner", _FlakyRunner(fails=1))
+    run_dbt(settings)
+    assert _FlakyRunner.calls == 2
+
+    _FlakyRunner.calls = 0
+    monkeypatch.setattr(transform, "dbtRunner", _FlakyRunner(fails=99))
+    with pytest.raises(RuntimeError):
+        run_dbt(settings)
+    assert _FlakyRunner.calls == 3

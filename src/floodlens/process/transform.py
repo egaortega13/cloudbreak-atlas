@@ -1,6 +1,7 @@
 """Run the dbt project (staging -> evidence -> gold marts) for one pipeline run."""
 
 import json
+import logging
 from pathlib import Path
 
 import duckdb
@@ -11,6 +12,10 @@ from floodlens.process.vulnerability import load_vulnerability_method
 from floodlens.settings import Settings
 
 DBT_DIR = Path("dbt")
+# A clock step fails one build in ~20 in the Airflow container; three tries make a replay of
+# hundreds of hours finish.
+DBT_ATTEMPTS = 3
+log = logging.getLogger(__name__)
 BRONZE_TABLES = (
     "petabencana_reports", "bpbd_gauges", "bmkg_warnings", "rain", "gfm_kelurahan",
     "sar_kelurahan", "_runs",
@@ -67,8 +72,9 @@ def dbt_target(settings: Settings) -> str:
 def run_dbt(
     settings: Settings, extra_vars: dict[str, object] | None = None, unit_tests: bool = False
 ) -> None:
-    """dbt build. Unit tests are code checks for pytest/CI, not for every pipeline run: where the
-    clock steps back (WSL2 containers), dbt leaves a unit test unresolved and the build crashes."""
+    """dbt build, up to DBT_ATTEMPTS tries. The Airflow container's clock steps back (WSL2, up to
+    ~1.3 s); dbt skips nodes created "before" the parse started, so that build fails, and the next
+    is clean. Unit tests are code checks: pytest runs them (`unit_tests=True`), pipelines skip."""
     if "://" not in settings.lake_root:
         for name in GOLD:
             part = Path(settings.lake_root) / "gold" / name / f"run_ts={settings.run_ts:%Y%m%dT%H}"
@@ -77,8 +83,10 @@ def run_dbt(
     args += ["--target", dbt_target(settings)]
     if not unit_tests:
         args += ["--exclude-resource-type", "unit_test"]
-    result = dbtRunner().invoke(
-        [*args, "--vars", json.dumps({**dbt_vars(settings), **(extra_vars or {})})]
-    )
-    if not result.success:
-        raise RuntimeError(f"dbt build failed: {result.exception or 'see dbt/logs/dbt.log'}")
+    args += ["--vars", json.dumps({**dbt_vars(settings), **(extra_vars or {})})]
+    for attempt in range(1, DBT_ATTEMPTS + 1):
+        result = dbtRunner().invoke(args)
+        if result.success:
+            return
+        log.warning("dbt build failed (attempt %d of %d)", attempt, DBT_ATTEMPTS)
+    raise RuntimeError(f"dbt build failed: {result.exception or 'see dbt/logs/dbt.log'}")
