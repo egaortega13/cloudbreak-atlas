@@ -19,6 +19,10 @@ x-airflow-common: &airflow-common
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
     # The local lake only: GitHub Actions owns the public run (R2).
     FLOODLENS_LAKE: data/lake
+    # dbt's partial-parse cache stores host paths; one written on Windows breaks the Linux
+    # container, so the container keeps its own out of the shared repo.
+    DBT_TARGET_PATH: /tmp/dbt/target
+    DBT_LOG_PATH: /tmp/dbt/logs
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/logs:/opt/airflow/logs

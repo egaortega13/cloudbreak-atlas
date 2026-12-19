@@ -36,3 +36,15 @@ def test_dag_commands_are_cli_tasks(path: Path) -> None:
         with pytest.raises(SystemExit) as exit_:
             main([cmd.split()[3], "--help"])
         assert exit_.value.code == 0, cmd
+
+
+def test_container_dbt_state_outside_repo() -> None:
+    """The repo is shared with a Windows host; dbt's partial-parse cache written on one side
+    breaks the other ('floodlens://macros/lake.sql' KeyError). The container keeps its own."""
+    import yaml
+
+    env = yaml.safe_load(Path("docker-compose.yml").read_text(encoding="utf8"))["x-airflow-common"][
+        "environment"
+    ]
+    for key in ("DBT_TARGET_PATH", "DBT_LOG_PATH"):
+        assert not env[key].startswith("/opt/floodlens")
