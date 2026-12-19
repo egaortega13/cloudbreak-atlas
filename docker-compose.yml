@@ -1,6 +1,6 @@
 # Local orchestration (PRD §11): Airflow 3.4 with LocalExecutor, Postgres 16. Every task runs
 # `python -m floodlens <task>` in /opt/floodlens, which is this repo mounted read-write.
-# Memory limits sum to 6 GB (Docker/WSL2 is capped at 8 GB). UI: http://localhost:8080.
+# Memory limits sum to 6.5 GB (Docker/WSL2 is capped at 8 GB). UI: http://localhost:8080.
 
 x-airflow-common: &airflow-common
   build:
@@ -84,7 +84,7 @@ services:
     depends_on: *after-init
 
   # LocalExecutor runs every task inside the scheduler, so it gets most of the memory
-  # (sar-event peaked at 4.9 GB on the host).
+  # (sar-event peaked at 4.9 GB on the host, 4.2 GB in the container).
   airflow-scheduler:
     <<: *airflow-common
     command: scheduler
@@ -94,7 +94,7 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
-    mem_limit: 4352m
+    mem_limit: 4864m
     restart: always
     depends_on: *after-init
 

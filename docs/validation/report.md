@@ -65,14 +65,14 @@ Otsu and GFM largely agree, including on the flooded paddies of northern Bekasi 
 
 ## Hourly status, replayed
 
-Each event was replayed hour by hour with method v1, using IMERG Early rain (held back 5 h, its publication delay) and PetaBencana reports. No hour could see data from its future. "Flagged" means the kelurahan reached "Indikasi banjir" at any hour of the window.
+Each event was replayed hour by hour with method v1 (GFM ignored in kelurahan that are mostly built up), using IMERG Early rain (held back 5 h, its publication delay) and PetaBencana reports. No hour could see data from its future. "Flagged" means the kelurahan reached "Indikasi banjir" at any hour of the window.
 
 | Event | Truth | Flagged | Hit rate | Hit rate, news only | Precision | False alarms | Lead time |
 |---|---|---|---|---|---|---|---|
-| 2020-01 | 122 | 208 | 0.951 | 0.000 (4) | 0.558 | 0.067 | 3.7 h (37) |
+| 2020-01 | 122 | 207 | 0.951 | 0.000 (4) | 0.560 | 0.066 | 3.7 h (37) |
 | 2021-02 | 171 | 232 | 0.982 | 0.000 (3) | 0.724 | 0.048 | — (0) |
 | 2025-03 | 59 | 36 | 0.576 | 0.000 (25) | 0.944 | 0.001 | 7.5 h (24) |
-| 2026-01 | 36 | 118 | 0.444 | 0.000 (20) | 0.136 | 0.069 | 18.7 h (2) |
+| 2026-01 | 36 | 116 | 0.444 | 0.000 (20) | 0.138 | 0.068 | 18.7 h (2) |
 
 - **Hit rate is partly circular.** A crowd report both raises the status and makes a kelurahan part of the truth. High hit rates in 2020 and 2021 mostly show that reports reach the map.
 - **The news-only hit rate is the independent check, and it is zero.** No kelurahan known only from news reached "Indikasi banjir" in any event. Without a crowd report, the status depends on the satellite flag. GFM does not assess built-up land, and the one pass may come a day or more after the flood began.
@@ -81,7 +81,9 @@ Each event was replayed hour by hour with method v1, using IMERG Early rain (hel
 
 ## The choice
 
-`config/method/v1.yaml` sets `sar_mask: gfm`, so the live satellite layer does not change. The decision is in PRD §15 (2026-12-19).
+`config/method/v1.yaml` sets `sar_mask: gfm`, and the live pipeline runs v1. The decision is in PRD §15 (2026-12-19).
+
+The live GFM evidence is not quite the GFM scored in Stage 2. Live, GFM is ignored in kelurahan whose built-up share is 50 % or more, the same open-land rule as Stage 2, because radar cannot see water between buildings. But the live fractions are GFM's own, without our HAND and permanent-water exclusions, so live GFM can flag slightly more than the GFM in the Stage 2 table.
 
 ## Limitations
 

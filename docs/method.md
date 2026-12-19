@@ -65,6 +65,8 @@ Sentinel-1 radar sees through cloud, so it is the one source that can show stand
 
 The same exclusions apply to all three: pixels above 15 m HAND and permanent water are never flood, and built-up pixels are "not assessed", because radar cannot see water between buildings. A flooded cropland pixel is kept but flagged, since paddy fields are often wet by design.
 
+Live, the site uses GFM's per-kelurahan flood fraction as GFM publishes it: only GFM's own exclusion layer applies, not our HAND and permanent-water masks. What the live status does share with Stage 2 is the open-land rule: GFM is ignored in a kelurahan whose built-up share is 50 % or more. So Stage 2 scores a slightly stricter GFM than the one running live, which can flag a little more water on high ground or in permanent ponds.
+
 ### Choosing the mask (two stages)
 1. **Stage 1, Sen1Floods11 test split** (90 chips, per pixel). This compares our two methods on labelled data. GFM is not in that dataset.
 2. **Stage 2, local events** (per kelurahan). For every validation event, a kelurahan is scored only if it is mostly open land (built-up share < 50 %) and the pass observed at least half of that open land. It is flagged when ≥ 5 % of the observed area and ≥ 1 ha is flooded. All three methods are scored on the same set of kelurahan.
