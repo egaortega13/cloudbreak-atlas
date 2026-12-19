@@ -1,7 +1,7 @@
 # PRD — Cloudbreak Atlas
 
 > Single source of truth for this project. Update it when a decision changes, and record the change in the [Decision log](#15-decision-log).
-> Status: **M1 in progress (Task 12: deploy)** · Last updated: 2026-12-19
+> Status: **M1.5 and M2 done; M1's 7-day soak running; next: M3** · Last updated: 2026-12-19
 
 ---
 
@@ -364,7 +364,7 @@ docs/                       method.md, validation/, adr/
 | M0 ✅ (2026-12-19) | Feasibility spike | Live-test every source in §7; measure the actual 2026 Sentinel-1 revisit over the AOI; confirm licences (BPBD feed, boundaries); check that adm4 codes match BMKG | A notebook is committed, and §7 is updated with verified endpoints, latency and licences. **Met:** `notebooks/m0_feasibility.ipynb`; §7 verified, with GSMaP, GFM and R2 blocked pending accounts (deferred to M1 by the user) |
 | M1 | MVP | **First:** create Earthdata Login, GFM and R2 accounts and verify them (M0 deferral); BPS→Kemendagri crosswalk to ≥ 99 % (fuzzy match + reviewed override CSV); measure the basemap extract. Then: repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
 | M1.5 ✅ (2026-12-19) | Flood vulnerability (§9.6) | Perka 2/2012 weights and thresholds verified with page references; WorldPop age–sex, Overture buildings/places, BPS tables, WorldCover → `mart_kelurahan_vulnerability`; `vulnerability.json`; "Kerentanan" layer and breakdown popover. Built while the M1 soak runs | The layer and the breakdown are live on the public URL; every weight and threshold in `config/method/vulnerability_v1.yaml` has a source and page reference; the RW-kumuh sanity check is published in `docs/validation/` |
-| M2 | Own SAR method + validation | Airflow docker-compose stack; SAR masks (HAND, permanent water, built-up, cropland); v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by the two-stage validation (§9.1 step 6, §9.4); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
+| M2 ✅ (2026-12-19) | Own SAR method + validation | Airflow docker-compose stack; SAR masks (HAND, permanent water, built-up, cropland); v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by the two-stage validation (§9.1 step 6, §9.4); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
 | M3 | Full dashboard | AOI draw, right-rail charts, scrubber, linked highlighting, History and Compare tabs, tablet and mobile layouts | Playwright passes at 375 / 820 / 1440 px, and the impeccable critique fixes are applied |
 | M4 | Launch polish | Architecture diagram, ADRs, data-quality badge, LinkedIn-ready README with GIF | An outside reader runs `docker compose up` and reproduces one event backfill from the README alone |
 | Stretch | — | Urban InSAR-coherence detection; 3D pitch/hillshade toggle; Telegram alert bot | Only started after M4 |
