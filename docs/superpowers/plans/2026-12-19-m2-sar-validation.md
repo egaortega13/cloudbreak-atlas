@@ -62,9 +62,11 @@ def test_events_match_prd():
     for e in ev.values():
         assert all(e.window_start <= p.time <= e.window_end for p in e.passes)
 
+
 def test_reference_season_previous_dry_season():
     p = load_events()["2020-01"].passes[0]
     assert reference_season(p) == (date(2019, 7, 1), date(2019, 9, 30))
+
 
 def test_v1_extends_v0_with_reasons():
     raw = yaml.safe_load(Path("config/method/v1.yaml").read_text())
