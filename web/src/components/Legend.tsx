@@ -1,7 +1,14 @@
 import { formatAge } from "../format";
 import { t, type Lang } from "../i18n";
-import { CHROME, CONFIDENCE_OPACITY, STATUS_COLORS, STATUS_ICONS } from "../theme";
-import type { NowData } from "../types";
+import {
+  CHROME,
+  CONFIDENCE_OPACITY,
+  STATUS_COLORS,
+  STATUS_ICONS,
+  VULN_COLORS,
+  VULN_NODATA,
+} from "../theme";
+import type { NowData, VulnData } from "../types";
 
 export function Legend({ data, lang }: { data: NowData; lang: Lang }) {
   const now = new Date(data.generated_at);
@@ -47,6 +54,37 @@ export function Legend({ data, lang }: { data: NowData; lang: Lang }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Map overlay legend for the "Kerentanan" layer: relative classes, never "risk". */
+export function VulnLegend({ vuln, lang }: { vuln: VulnData | null; lang: Lang }) {
+  const empty = !vuln || Object.keys(vuln.kelurahan).length === 0;
+  return (
+    <section className="vuln-legend" data-testid="vuln-legend" aria-label={t(lang, "vuln.title")}>
+      <h2>
+        {t(lang, "vuln.title")}{" "}
+        <span className="info" data-testid="vuln-note" title={t(lang, "vuln.note")} tabIndex={0}>
+          ⓘ
+        </span>
+      </h2>
+      {empty ? (
+        <p className="muted">{t(lang, "vuln.empty")}</p>
+      ) : (
+        <ul className="ramp">
+          {VULN_COLORS.map((c, i) => (
+            <li key={c}>
+              <span className="swatch" style={{ background: c }} aria-hidden="true" />
+              {t(lang, `vuln.class.${i + 1}`)}
+            </li>
+          ))}
+          <li>
+            <span className="swatch" style={{ background: VULN_NODATA }} aria-hidden="true" />
+            {t(lang, "vuln.nodata")}
+          </li>
+        </ul>
+      )}
     </section>
   );
 }

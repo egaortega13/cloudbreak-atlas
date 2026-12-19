@@ -6,9 +6,9 @@ import { Legend } from "./components/Legend";
 import { MapView } from "./components/MapView";
 import { SatelliteBanner } from "./components/SatelliteBanner";
 import { TopBar } from "./components/TopBar";
-import { loadGeo, loadNow } from "./data";
+import { loadGeo, loadNow, loadVuln } from "./data";
 import { getLang, setLang, t, type Lang } from "./i18n";
-import type { Alert, NowData } from "./types";
+import type { Alert, NowData, VulnData } from "./types";
 
 type Geo = Record<"reports" | "gauges" | "satellite", FeatureCollection | null>;
 const NO_GEO: Geo = { reports: null, gauges: null, satellite: null };
@@ -30,6 +30,7 @@ export default function App() {
   const [lang, setLangState] = useState<Lang>(getLang);
   const [data, setData] = useState<NowData | null>(null);
   const [geo, setGeo] = useState<Geo>(NO_GEO);
+  const [vuln, setVuln] = useState<VulnData | null>(null);
   const [error, setError] = useState(false);
   const [focus, setFocus] = useState<Alert | null>(null);
 
@@ -39,6 +40,8 @@ export default function App() {
 
   useEffect(() => {
     loadNow().then(setData, () => setError(true));
+    // Missing file = not built yet; the layer then says so explicitly.
+    loadVuln().then(setVuln, () => setVuln(null));
     Promise.all([loadGeo("reports"), loadGeo("gauges"), loadGeo("satellite")]).then(
       ([reports, gauges, satellite]) => setGeo({ reports, gauges, satellite }),
       () => setGeo(NO_GEO),
@@ -73,7 +76,7 @@ export default function App() {
               )}
             </AlertRail>
             <section className="center">
-              <MapView data={data} geo={geo} focus={focus} lang={lang} />
+              <MapView data={data} vuln={vuln} geo={geo} focus={focus} lang={lang} />
               <SatelliteBanner data={data} lang={lang} />
             </section>
             {!narrow && (

@@ -3,11 +3,25 @@ import { expect, test, type Page } from "@playwright/test";
 
 const FIX = new URL("./fixtures/data/", import.meta.url);
 const fixture = (name: string) => readFileSync(new URL(name, FIX), "utf8");
+// One kelurahan polygon covering the AOI, so a map click hits it (PMTiles needs byte ranges).
+const KEL_TILES = readFileSync(new URL("./fixtures/static/kelurahan.pmtiles", import.meta.url));
 
 async function serve(page: Page, now = "now.json") {
   // Offline: everything except the app and its fixture data is aborted (PMTiles 404 is fine).
   await page.route(/^https?:\/\/(?!localhost:5179\/)/, (route) => route.abort());
-  await page.route("**/static/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.route("**/static/**", (route) => {
+    const range = /bytes=(\d+)-(\d+)/.exec(route.request().headers()["range"] ?? "");
+    if (!route.request().url().endsWith("/kelurahan.pmtiles") || !range) {
+      return route.fulfill({ status: 404, body: "" });
+    }
+    const start = Number(range[1]);
+    const end = Math.min(Number(range[2]), KEL_TILES.length - 1);
+    return route.fulfill({
+      status: 206,
+      headers: { "Content-Range": `bytes ${start}-${end}/${KEL_TILES.length}` },
+      body: KEL_TILES.subarray(start, end + 1),
+    });
+  });
   await page.route("**/data/**", (route) => {
     const name = new URL(route.request().url()).pathname.split("/").pop() ?? "";
     const file =
@@ -85,3 +99,44 @@ test("mobile 375px", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const [width, height] of [
+  [1440, 900],
+  [375, 812],
+] as const) {
+  test(`kerentanan layer toggles and popover shows four components and the word proksi @${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Kerentanan" }).click();
+    const legend = page.getByTestId("vuln-legend");
+    await expect(legend).toContainText("relatif");
+    await expect(legend.getByTestId("vuln-note")).toHaveAttribute("title", /bukan risiko/);
+    // Click where the map canvas itself is on top (overlays and the phone sheet cover parts).
+    const point = await page.evaluate(() => {
+      const canvas = document.querySelector(".maplibregl-canvas");
+      if (!canvas) throw new Error("no map canvas");
+      const r = canvas.getBoundingClientRect();
+      for (let fy = 0.5; fy > 0.1; fy -= 0.05) {
+        for (const fx of [0.5, 0.7, 0.3, 0.85]) {
+          const x = r.left + r.width * fx;
+          const y = r.top + r.height * fy;
+          if (document.elementFromPoint(x, y)?.classList.contains("maplibregl-canvas")) {
+            return { x, y };
+          }
+        }
+      }
+      throw new Error("map canvas fully covered");
+    });
+    const pop = page.locator(".vuln-popover");
+    await expect(async () => {
+      await page.mouse.click(point.x, point.y);
+      await expect(pop).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await page.screenshot({ path: `test-results/kerentanan-${width}.png` });
+    await expect(pop.getByTestId("vuln-bar")).toHaveCount(4);
+    await expect(pop).toContainText("proksi");
+    await expect(pop).toContainText("Uji");
+  });
+}

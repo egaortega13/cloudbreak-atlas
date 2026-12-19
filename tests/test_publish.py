@@ -94,3 +94,25 @@ def test_satellite_fc_keeps_only_fresh_passes() -> None:
     assert fc["features"][0]["properties"]["time"] == "2026-01-23T02:00:00Z"
     assert fc["features"][0]["geometry"]["type"] == "Polygon"
     assert satellite_fc(None, RUN_TS, 24) == {"type": "FeatureCollection", "features": []}
+
+
+def test_vulnerability_json_contract(published: tuple[Settings, Path, dict[str, Any]]) -> None:
+    _, out, _ = published
+    text = (out / "vulnerability.json").read_text(encoding="utf8")
+    assert "NaN" not in text
+    vuln = json.loads(text)
+    assert set(vuln) == {"method_version", "generated_at", "kelurahan"}
+    assert vuln["method_version"] == "vulnerability_v1"
+    assert vuln["kelurahan"] == {}  # the fixture lake has no vulnerability inputs
+
+
+def test_vulnerability_rows_rounded_and_null_safe() -> None:
+    from floodlens.publish.now import vulnerability_json
+
+    mart = pd.DataFrame(
+        {"kelurahan_code": ["k1"], "relative_class": [2], "perka_class": [3],
+         "score": [0.68312], "social": [0.7999], "economic": [0.5998], "physical": [0.6663],
+         "environmental": [0.4664], "poverty_pct_proxy": [float("nan")]}
+    )  # fmt: skip
+    out = vulnerability_json(mart)
+    assert out["kelurahan"] == {"k1": [2, 3, 0.683, 0.8, 0.6, 0.666, 0.466, None]}

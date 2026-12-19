@@ -46,5 +46,20 @@
   "map.satellite": "Satelit",
   "charts.soon": "Grafik area menyusul",
   "loading": "Memuat data…",
-  "error": "Data tidak dapat dimuat. Coba lagi nanti."
+  "error": "Data tidak dapat dimuat. Coba lagi nanti.",
+  "map.vulnerability": "Kerentanan",
+  "vuln.title": "Kerentanan banjir (relatif)",
+  "vuln.note": "Peringkat relatif antar-kelurahan di Jabodetabek dengan bobot Perka BNPB 2/2012. Ini kerentanan, bukan risiko: ancaman dan kapasitas tidak dihitung.",
+  "vuln.class.1": "Rendah",
+  "vuln.class.2": "Sedang",
+  "vuln.class.3": "Tinggi",
+  "vuln.nodata": "Tidak ada data",
+  "vuln.empty": "Data kerentanan belum tersedia",
+  "vuln.relative": "Kerentanan relatif: {cls}",
+  "vuln.perka": "Kelas Perka: {cls} · skor {score}",
+  "vuln.social": "Sosial",
+  "vuln.economic": "Ekonomi",
+  "vuln.physical": "Fisik",
+  "vuln.environmental": "Lingkungan",
+  "vuln.poverty": "Kemiskinan {pct} % (proksi)"
 }

@@ -163,6 +163,6 @@ def build_static(settings: Settings) -> gpd.GeoDataFrame:
         PMTILES,
         driver="PMTiles",
         layer="kelurahan",
-        dataset_options={"MINZOOM": "7", "MAXZOOM": "13"},
+        dataset_options={"MINZOOM": "5", "MAXZOOM": "13"},  # phones open at z < 7,
     )
     return out

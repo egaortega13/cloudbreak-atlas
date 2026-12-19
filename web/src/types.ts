@@ -46,3 +46,22 @@ export interface NowData {
   kelurahan: Record<string, [StatusCode, Confidence]>;
   alerts: Alert[];
 }
+
+/** vulnerability.json — mirrors floodlens.publish.now.vulnerability_json (Python). */
+export type VulnClass = 1 | 2 | 3;
+export type VulnRow = [
+  relativeClass: VulnClass,
+  perkaClass: VulnClass,
+  score: number | null,
+  social: number | null,
+  economic: number | null,
+  physical: number | null,
+  environmental: number | null,
+  povertyPctProxy: number | null,
+];
+
+export interface VulnData {
+  method_version: string;
+  generated_at: string;
+  kelurahan: Record<string, VulnRow>;
+}

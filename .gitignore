@@ -8,6 +8,7 @@ data/
 dist/
 *.tif
 *.pmtiles
+!web/tests/fixtures/static/*.pmtiles
 *.duckdb
 
 # python

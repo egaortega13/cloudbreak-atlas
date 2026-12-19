@@ -311,7 +311,8 @@ button {
 }
 .sat-banner {
   position: absolute;
-  top: 10px;
+  /* Below the map toggle: three buttons leave no room beside it. */
+  top: 48px;
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 220px);
@@ -424,6 +425,9 @@ button {
     max-width: calc(100% - 20px);
     width: max-content;
   }
+  .vuln-legend {
+    bottom: calc(40vh + 10px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -431,4 +435,67 @@ button {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Kerentanan (vulnerability) layer: legend overlay and breakdown popover. */
+.vuln-legend {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: rgb(17 22 29 / 0.94);
+  font-size: 12px;
+}
+.vuln-legend h2 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.vuln-legend .info {
+  color: var(--muted);
+  cursor: help;
+}
+.vuln-legend ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vuln-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+.vuln-popover .maplibregl-popup-content > div {
+  display: grid;
+  gap: 4px;
+}
+.vuln-popover .maplibregl-popup-content {
+  min-width: 220px;
+  gap: 4px;
+}
+.vuln-bar {
+  display: grid;
+  grid-template-columns: 76px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.vuln-bar > span:last-child {
+  text-align: right;
+  color: var(--text);
+}
+.vuln-bar i {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hairline);
+}
+.vuln-bar b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #8a6fd6;
 }

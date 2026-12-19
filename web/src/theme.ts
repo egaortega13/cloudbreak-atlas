@@ -21,3 +21,10 @@ export const STATUS_ICONS = ["○", "◔", "◑", "●"] as const;
 
 /** Fill opacity by confidence: Low reads as faint, never as "safe". */
 export const CONFIDENCE_OPACITY = [0.25, 0.45, 0.65] as const;
+
+// Vulnerability (relative class 1-3): one violet hue, dark -> light, never the hazard ramp.
+// validate_palette.js --mode dark --surface #0b0f14 --ordinal, 2026-12-19: ALL CHECKS PASS
+// (monotone lightness, adjacent dL >= 0.06, light end 2.20:1 vs surface, hue spread 11 deg).
+export const VULN_COLORS = ["#4b3f8f", "#8a6fd6", "#cdb8ff"] as const;
+/** Kelurahan with no vulnerability row: neutral, never a class colour. */
+export const VULN_NODATA = "#2a313b";

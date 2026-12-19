@@ -46,5 +46,20 @@
   "map.satellite": "Satellite",
   "charts.soon": "Area charts coming soon",
   "loading": "Loading data…",
-  "error": "Data could not be loaded. Please try again later."
+  "error": "Data could not be loaded. Please try again later.",
+  "map.vulnerability": "Vulnerability",
+  "vuln.title": "Flood vulnerability (relative)",
+  "vuln.note": "Relative rank among Jabodetabek kelurahan using Perka BNPB 2/2012 weights. This is vulnerability, not risk: hazard and capacity are not included.",
+  "vuln.class.1": "Low",
+  "vuln.class.2": "Medium",
+  "vuln.class.3": "High",
+  "vuln.nodata": "No data",
+  "vuln.empty": "Vulnerability data not available yet",
+  "vuln.relative": "Relative vulnerability: {cls}",
+  "vuln.perka": "Perka class: {cls} · score {score}",
+  "vuln.social": "Social",
+  "vuln.economic": "Economic",
+  "vuln.physical": "Physical",
+  "vuln.environmental": "Environmental",
+  "vuln.poverty": "Poverty {pct} % (proxy)"
 }

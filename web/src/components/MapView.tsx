@@ -10,8 +10,16 @@ import { alertTitle } from "../alerts";
 import { STATIC_BASE } from "../data";
 import { formatWib } from "../format";
 import { t, type Lang } from "../i18n";
-import { CHROME, CONFIDENCE_OPACITY, SEVERITY_COLORS, STATUS_COLORS } from "../theme";
-import type { Alert, NowData } from "../types";
+import {
+  CHROME,
+  CONFIDENCE_OPACITY,
+  SEVERITY_COLORS,
+  STATUS_COLORS,
+  VULN_COLORS,
+  VULN_NODATA,
+} from "../theme";
+import type { Alert, NowData, VulnData, VulnRow } from "../types";
+import { VulnLegend } from "./Legend";
 
 // The bundle loses maplibre's own worker path (it is built at runtime); ship the file and point to it.
 maplibregl.setWorkerUrl(workerUrl);
@@ -84,6 +92,20 @@ function style(): StyleSpecification {
         },
       },
       {
+        id: "kelurahan-vuln",
+        type: "fill",
+        source: "kelurahan",
+        "source-layer": "kelurahan",
+        layout: { visibility: "none" },
+        paint: {
+          "fill-color": byIndex(
+            [VULN_NODATA, ...VULN_COLORS],
+            ["coalesce", ["feature-state", "vuln"], 0],
+          ),
+          "fill-opacity": 0.8,
+        },
+      },
+      {
         id: "kelurahan-line",
         type: "line",
         source: "kelurahan",
@@ -122,17 +144,76 @@ function style(): StyleSpecification {
   };
 }
 
+type Mode = "map" | "satellite" | "vulnerability";
+
+const fmt = (x: number, lang: Lang, digits: number) =>
+  x.toLocaleString(lang === "id" ? "id-ID" : "en-US", { maximumFractionDigits: digits });
+
+/** Breakdown popover body: relative class, the 4 Perka components, Perka class, poverty proxy. */
+function vulnBody(name: string, row: VulnRow | undefined, lang: Lang): HTMLElement {
+  const body = document.createElement("div");
+  const add = (tag: string, text: string, cls?: string) => {
+    const e = document.createElement(tag);
+    e.textContent = text;
+    if (cls) e.className = cls;
+    body.append(e);
+    return e;
+  };
+  add("strong", name);
+  if (!row) {
+    add("span", t(lang, "vuln.nodata"));
+    return body;
+  }
+  const [rel, perka, score, ...rest] = row;
+  const components = rest.slice(0, 4);
+  const poverty = rest[4];
+  add("span", t(lang, "vuln.relative", { cls: t(lang, `vuln.class.${rel}`) }));
+  (["social", "economic", "physical", "environmental"] as const).forEach((key, i) => {
+    const v = components[i] ?? null;
+    const bar = document.createElement("div");
+    bar.className = "vuln-bar";
+    bar.dataset.testid = "vuln-bar";
+    const label = document.createElement("span");
+    label.textContent = t(lang, `vuln.${key}`);
+    const track = document.createElement("i");
+    const fill = document.createElement("b");
+    fill.style.width = `${Math.round((v ?? 0) * 100)}%`;
+    track.append(fill);
+    const value = document.createElement("span");
+    value.textContent = v === null ? "—" : fmt(v, lang, 2);
+    bar.append(label, track, value);
+    body.append(bar);
+  });
+  add(
+    "span",
+    t(lang, "vuln.perka", {
+      cls: t(lang, `vuln.class.${perka}`),
+      score: score === null ? "—" : fmt(score, lang, 2),
+    }),
+  );
+  if (poverty !== null) add("span", t(lang, "vuln.poverty", { pct: fmt(poverty, lang, 1) }));
+  return body;
+}
+
 interface Props {
   data: NowData;
+  vuln: VulnData | null;
   geo: Record<"reports" | "gauges" | "satellite", FeatureCollection | null>;
   focus: Alert | null;
   lang: Lang;
 }
 
-export function MapView({ data, geo, focus, lang }: Props) {
+export function MapView({ data, vuln, geo, focus, lang }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
-  const [mode, setMode] = useState<"map" | "satellite">("map");
+  const [mode, setMode] = useState<Mode>("map");
+  // The click handler is registered once; it reads the latest data through these refs.
+  const vulnRef = useRef(vuln);
+  const langRef = useRef(lang);
+  useEffect(() => {
+    vulnRef.current = vuln;
+    langRef.current = lang;
+  }, [vuln, lang]);
 
   useEffect(() => {
     if (!el.current) return;
@@ -158,20 +239,34 @@ export function MapView({ data, geo, focus, lang }: Props) {
         ?.classList.remove("maplibregl-compact-show");
       setMap(m);
     });
+    let popup: maplibregl.Popup | null = null;
+    m.on("click", "kelurahan-vuln", (e) => {
+      const f = e.features?.[0];
+      if (!f) return;
+      const code = String(f.id);
+      const name = String((f.properties as { name?: string }).name ?? code);
+      popup?.remove();
+      popup = new maplibregl.Popup({ className: "map-popover vuln-popover", closeButton: true })
+        .setLngLat(e.lngLat)
+        .setDOMContent(vulnBody(name, vulnRef.current?.kelurahan[code], langRef.current))
+        .addTo(m);
+    });
     return () => m.remove();
   }, []);
 
-  // Hourly status joins the static tiles on the client via feature-state (tiles never rebuilt).
+  // Hourly status and yearly vulnerability join the static tiles on the client via
+  // feature-state (tiles never rebuilt). One effect: removeFeatureState clears both.
   useEffect(() => {
     if (!map) return;
+    const at = (id: string) => ({ source: "kelurahan", sourceLayer: "kelurahan", id });
     map.removeFeatureState({ source: "kelurahan", sourceLayer: "kelurahan" });
     for (const [code, [status, confidence]] of Object.entries(data.kelurahan)) {
-      map.setFeatureState(
-        { source: "kelurahan", sourceLayer: "kelurahan", id: code },
-        { status, confidence },
-      );
+      map.setFeatureState(at(code), { status, confidence });
     }
-  }, [map, data]);
+    for (const [code, [relative]] of Object.entries(vuln?.kelurahan ?? {})) {
+      map.setFeatureState(at(code), { vuln: relative });
+    }
+  }, [map, data, vuln]);
 
   useEffect(() => {
     if (!map) return;
@@ -186,10 +281,13 @@ export function MapView({ data, geo, focus, lang }: Props) {
     for (const layer of map.getStyle().layers) {
       const group = (layer.metadata as { group?: string } | undefined)?.group;
       if (group === "basemap" && !["background"].includes(layer.type)) {
-        map.setLayoutProperty(layer.id, "visibility", mode === "map" ? "visible" : "none");
+        map.setLayoutProperty(layer.id, "visibility", mode === "satellite" ? "none" : "visible");
       }
     }
     map.setLayoutProperty("eox", "visibility", mode === "satellite" ? "visible" : "none");
+    const vulnMode = mode === "vulnerability";
+    map.setLayoutProperty("kelurahan-vuln", "visibility", vulnMode ? "visible" : "none");
+    map.setLayoutProperty("kelurahan-fill", "visibility", vulnMode ? "none" : "visible");
   }, [map, mode]);
 
   useEffect(() => {
@@ -221,12 +319,13 @@ export function MapView({ data, geo, focus, lang }: Props) {
     <div className="map-wrap">
       <div ref={el} className="map" data-testid="map" />
       <div className="map-toggle" role="group">
-        {(["map", "satellite"] as const).map((m) => (
+        {(["map", "satellite", "vulnerability"] as const).map((m) => (
           <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
             {t(lang, `map.${m}`)}
           </button>
         ))}
       </div>
+      {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
     </div>
   );
 }

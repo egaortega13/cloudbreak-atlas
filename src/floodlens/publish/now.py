@@ -166,6 +166,29 @@ def build_now(con: duckdb.DuckDBPyConnection, settings: Settings) -> Json:
     }
 
 
+VULN_FIELDS = ("relative_class", "perka_class", "score", "social", "economic", "physical",
+               "environmental", "poverty_pct_proxy")  # fmt: skip
+
+
+def vulnerability_json(mart: pd.DataFrame) -> Json:
+    """vulnerability.json: {code: [relative_class, perka_class, score, 4 components, poverty]}."""
+    from floodlens.process.vulnerability import load_vulnerability_method
+
+    def cell(x: Any) -> Any:
+        v = _num(x)
+        return round(v, 3) if isinstance(v, float) else v
+
+    # dbt-duckdb writes an empty external model as one all-null row (no inputs built yet).
+    mart = mart[mart["kelurahan_code"].notna()]
+    return {
+        "method_version": load_vulnerability_method()["method_version"],
+        "generated_at": _iso(datetime.now(UTC)),
+        "kelurahan": {
+            r["kelurahan_code"]: [cell(r[f]) for f in VULN_FIELDS] for r in mart.to_dict("records")
+        },
+    }
+
+
 def _point(lon: Any, lat: Any) -> Json | None:
     if _num(lon) is None or _num(lat) is None:
         return None
@@ -223,7 +246,9 @@ def write_public(settings: Settings, out_dir: Path = Path("dist/public")) -> lis
         settings.method["gfm_max_age_hours"],
     )
     files = {"now.json": now, "reports.geojson": reports, "gauges.geojson": gauges,
-             "satellite.geojson": satellite}  # fmt: skip
+             "satellite.geojson": satellite,
+             "vulnerability.json": vulnerability_json(
+                 _gold(con, settings, "kelurahan_vulnerability"))}  # fmt: skip
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for name, body in files.items():
