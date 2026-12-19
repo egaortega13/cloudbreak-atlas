@@ -1,4 +1,4 @@
-# Data sources for Banjir Lens Jabodetabek.
+# Data sources for Cloudbreak Atlas.
 # status: unverified | verified | fallback | blocked  (M0 verifies each; see docs/m0/sources.md)
 
 aoi_bbox: [106.30, -6.90, 107.30, -5.90]  # lon_min, lat_min, lon_max, lat_max

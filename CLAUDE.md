@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Near real-time flood monitor for Jabodetabek, built as a spatial-data-engineering portfolio project.
+**Cloudbreak Atlas**: a near real-time flood monitor for Jabodetabek, built as a spatial-data-engineering portfolio project.
+
+Internal names stay `floodlens` (Python package, CLI) and the existing bucket names; only user-facing text says Cloudbreak Atlas.
 
 ## Source of truth
 - **[PRD.md](PRD.md)** holds goals, scope, data sources, architecture, method, dashboard requirements and milestones. Read it first.

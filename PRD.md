@@ -1,4 +1,4 @@
-# PRD — Banjir Lens Jabodetabek (working name)
+# PRD — Cloudbreak Atlas
 
 > Single source of truth for this project. Update it when a decision changes, and record the change in the [Decision log](#15-decision-log).
 > Status: **M0 complete, M1 next** · Last updated: 2026-12-19
@@ -237,7 +237,7 @@ This changes the original four tabs. "Overview" and "Real-Time" were merged beca
 ### 10.3 Layout (desktop ≥ 1280 px)
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│ Banjir Lens   [Sekarang][Riwayat][Bandingkan][Metode]   KPI KPI KPI KPI KPI  ID|EN│
+│ Cloudbreak Atlas [Sekarang][Riwayat][Bandingkan][Metode] KPI KPI KPI KPI KPI ID|EN│
 ├──────────────┬────────────────────────────────────────────┬──────────────────────┤
 │ ALERT FEED   │                                  Map|Satellite│ AREA: A–B–C–D        │
 │ ┌──────────┐ │                                            │ rain bars + gauge    │
@@ -354,7 +354,7 @@ docs/                       method.md, validation/, adr/
 - The kelurahan is the spatial unit: readable for the public, but coarse for small local floods.
 
 ## 14. Open questions
-- Final project name and an optional custom domain (otherwise the free `*.pages.dev`).
+- Custom domain for Cloudbreak Atlas: the free `cloudbreak-atlas.pages.dev`, or a paid domain (~IDR 15K/yr for `.my.id`). Decide at M1 Task 12 or M4.
 - GFM API authentication and rate limits (M1, needs an account).
 - IMERG Early: OPeNDAP AOI subset vs. full-granule HDF5 download (M1 Task 10, needs the Earthdata token).
 - Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
@@ -380,3 +380,4 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | Rainfall behind a single adapter (`floodlens.ingest.rain`) with one bronze schema and a provider switch in config | One provider already failed without notice; switching must not touch dbt or the web app |
 | 2026-12-19 | M1: gauge siaga taken from the BPBD page itself, not from a threshold table | M0 read only the cell text; each reading's cell carries class `siaga1`–`siaga4`, explained by the page legend. Using the source's own status follows §9 ("as reported by the source") and needs no threshold guesses |
 | 2026-12-19 | Vector tiles via pyogrio's bundled GDAL (PMTiles driver) instead of tippecanoe/Docker | Verified in M0; no extra tool needed |
+| 2026-12-20 | Product renamed from the working name "Banjir Lens Jabodetabek" to **Cloudbreak Atlas** in user-facing text, README, PRD and CLAUDE.md; the Python package `floodlens` and the bucket names stay unchanged | User decision; internal names are not user-facing, so renaming them would only churn code and storage paths |

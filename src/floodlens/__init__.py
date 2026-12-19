@@ -1,1 +1,1 @@
-"""Banjir Lens Jabodetabek: flood monitoring pipeline."""
+"""floodlens: the flood monitoring pipeline behind Cloudbreak Atlas."""
