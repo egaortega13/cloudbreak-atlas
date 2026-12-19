@@ -9,6 +9,7 @@ centres from -179.95 (lon, 3600) and -89.95 (lat, 1800), _FillValue -9999.9.
 
 import math
 import os
+import time
 from datetime import datetime, timedelta
 
 import httpx
@@ -20,6 +21,8 @@ from floodlens.ingest.rain import MissingCredentials
 
 CELL = 0.1
 TIMEOUT = 60.0
+RETRIES = 3  # OPeNDAP sometimes stalls on one half-hour; an event replay reads hundreds
+RETRY_WAIT_S = 10
 PAGE_SIZE = 100  # 50 h of half-hours: covers the 8 h first look-back and any outage
 
 
@@ -60,6 +63,20 @@ def parse_subset(text: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["cell_lon", "cell_lat", "mm_per_h"])
 
 
+def _subset(client: httpx.Client, url: str, ce: str) -> str:
+    for attempt in range(RETRIES):
+        try:
+            r = client.get(url, params={"dap4.ce": ce})
+            r.raise_for_status()
+            return r.text
+        except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else 0
+            if attempt == RETRIES - 1 or 400 <= status < 500:
+                raise
+            time.sleep(RETRY_WAIT_S)
+    raise AssertionError("unreachable")
+
+
 def fetch(since: datetime, known: set[pd.Timestamp], until: datetime | None = None) -> pd.DataFrame:
     """AOI cells for every half-hour that ended after `since` (and by `until`, for an event
     replay) and is not in `known` (rain_mm = mm/h x 0.5)."""
@@ -81,9 +98,7 @@ def fetch(since: datetime, known: set[pd.Timestamp], until: datetime | None = No
             end = pd.Timestamp(g["end"]).ceil("min")
             if end <= pd.Timestamp(since) or end in known or not g["opendap"]:
                 continue
-            r = client.get(f"{g['opendap']}.dap.csv", params={"dap4.ce": ce})
-            r.raise_for_status()
-            df = parse_subset(r.text)
+            df = parse_subset(_subset(client, f"{g['opendap']}.dap.csv", ce))
             frames.append(
                 pd.DataFrame(
                     {

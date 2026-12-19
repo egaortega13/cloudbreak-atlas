@@ -127,3 +127,20 @@ def test_fetch_builds_half_hour_frame(monkeypatch: pytest.MonkeyPatch) -> None:
     cell = df[(df.cell_lon == 106.35) & (df.cell_lat == -5.95)]
     assert cell.rain_mm.iloc[0] == pytest.approx(3.025)  # 6.05 mm/h over half an hour
     rain.validate(df)
+
+
+def test_fetch_retries_a_timed_out_half_hour(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EARTHDATA_TOKEN", "t")
+    monkeypatch.setattr(imerg, "RETRY_WAIT_S", 0)
+    end = pd.Timestamp("2026-12-18T16:59:59.999Z").to_pydatetime()
+    granule = {"end": end, "published": end, "url": "u", "opendap": "https://opendap.example/g"}
+    monkeypatch.setattr(imerg.probes, "search_imerg_early", lambda page_size: [granule])
+    with respx.mock() as router:
+        router.get(url__startswith="https://opendap.example/g.dap.csv").mock(
+            side_effect=[
+                httpx.ReadTimeout("slow"),
+                httpx.Response(200, text=SUBSET.read_text(encoding="utf8")),
+            ]
+        )
+        df = imerg.fetch(pd.Timestamp("2026-12-18T16:00Z").to_pydatetime(), set())
+    assert len(df) == 100
