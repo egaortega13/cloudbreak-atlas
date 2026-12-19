@@ -28,3 +28,18 @@ export const CONFIDENCE_OPACITY = [0.25, 0.45, 0.65] as const;
 export const VULN_COLORS = ["#4b3f8f", "#8a6fd6", "#cdb8ff"] as const;
 /** Kelurahan with no vulnerability row: neutral, never a class colour. */
 export const VULN_NODATA = "#2a313b";
+
+// Gauge siaga (BPBD's scale: 1 is worst) on the same ramp, keyed by siaga number.
+// validate_palette.js "#c42060,#ec6a32,#fbb315,#3d7fd0" --mode dark --surface #151b23,
+// 2026-12-20: CVD PASS (worst 14.2 deutan), normal-vision PASS (17.6), contrast PASS,
+// chroma PASS; lightness band FAIL on #fbb315 only, as above (tooltips name the siaga).
+export const SIAGA_COLORS = {
+  1: STATUS_COLORS[3],
+  2: STATUS_COLORS[2],
+  3: STATUS_COLORS[1],
+  4: STATUS_COLORS[0],
+} as const;
+/** Unknown siaga: context grey, dashed, so it never passes for a level. */
+export const SIAGA_UNKNOWN = CHROME.muted;
+/** Rain bars: a quiet blue; rain is context for the status, not itself a hazard class. */
+export const RAIN_COLOR = "#5b8fd6";

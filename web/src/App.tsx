@@ -6,6 +6,7 @@ import { KpiStrip } from "./components/KpiStrip";
 import { Legend, VulnLegend } from "./components/Legend";
 import { MapView, type Mode } from "./components/MapView";
 import { MethodTab } from "./components/MethodTab";
+import { RightRail, type SourceFilter } from "./components/RightRail";
 import { SatelliteBanner } from "./components/SatelliteBanner";
 import { Scrubber } from "./components/Scrubber";
 import { TabBar, type Tab } from "./components/TabBar";
@@ -46,7 +47,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("now");
   // null = follow the latest hour.
   const [hour, setHour] = useState<number | null>(null);
-  const [aoi] = useState<Aoi>({ kind: "all" });
+  const [aoi, setAoi] = useState<Aoi>({ kind: "all" });
+  const [source, setSource] = useState<SourceFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,6 +83,9 @@ export default function App() {
     const last = timeline.hours - 1;
     const i = hour ?? last;
     const isNow = i === last;
+    const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
+    const alerts = isNow ? now.alerts : alertsAt(timeline, i);
+    const kind = { all: null, reports: "report", gauges: "gauge" }[source];
     return {
       i,
       isNow,
@@ -88,12 +93,12 @@ export default function App() {
       kpis: kpisAt(timeline, places, i, codes),
       // The live hour keeps now.json's alerts (BMKG warnings, satellite); past hours rebuild
       // gauges and reports from the timeline.
-      alerts: isNow ? now.alerts : alertsAt(timeline, i),
+      alerts: kind ? alerts.filter((a) => a.kind === kind) : alerts,
       status: statusAt(timeline, i),
-      reports: reportsFc(timeline, i),
-      gauges: gaugesFc(timeline, i),
+      reports: source === "gauges" ? empty : reportsFc(timeline, i),
+      gauges: source === "reports" ? empty : gaugesFc(timeline, i),
     };
-  }, [live, hour, codes]);
+  }, [live, hour, codes, source]);
 
   const focus = view?.alerts.find((a) => a.id === selected) ?? null;
 
@@ -140,8 +145,18 @@ export default function App() {
             </section>
             {!narrow && (
               <aside className="side">
+                <RightRail
+                  timeline={live.timeline}
+                  places={live.places}
+                  codes={codes}
+                  hour={view.i}
+                  lang={lang}
+                  aoi={aoi}
+                  onAoi={setAoi}
+                  source={source}
+                  onSource={setSource}
+                />
                 <Legend data={live.now} lang={lang} />
-                <p className="muted soon">{t(lang, "charts.soon")}</p>
               </aside>
             )}
           </main>

@@ -192,7 +192,7 @@ test.describe("scrubber", () => {
     await page.goto("/");
     await page.getByRole("slider").focus();
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByText("Tidak ada data jam ini")).toBeVisible();
+    await expect(page.getByTestId("map-nodata")).toContainText("Tidak ada data jam ini");
     await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText(/^—/);
     await page.screenshot({ path: "test-results/scrub-missing-1440.png" });
   });
@@ -211,4 +211,32 @@ test.describe("scrubber", () => {
     await page.goto("/");
     await expect(page.getByTestId("pass-tick")).toHaveCount(1);
   });
+});
+
+test("right rail shows the area chart and pill tabs", async ({ page }) => {
+  await page.goto("/");
+  const rail = page.getByTestId("right-rail");
+  await expect(rail.getByRole("tab", { name: "Area terdampak" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(rail.getByTestId("breakdown")).toContainText("Tebet");
+  await rail.getByRole("tab", { name: "Hujan / Pos air" }).click();
+  await expect(rail.getByTestId("area-chart").locator("canvas").first()).toBeVisible();
+  await expect(rail.getByTestId("breakdown")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/right-rail-1440.png" });
+
+  const area = rail.getByLabel("Kab/kota");
+  await expect(area.locator("option")).toHaveText([
+    "Semua Jabodetabek",
+    "Kota Adm. Jakarta Pusat",
+    "Kota Adm. Jakarta Selatan",
+    "Kota Bekasi",
+  ]);
+  await area.selectOption("Kota Bekasi");
+  await expect(page.getByTestId("kpi-flagged").locator(".kpi-value")).toHaveText("0");
+
+  await rail.getByLabel("Sumber").selectOption({ label: "Pos air" });
+  await expect(page.getByTestId("alert-report:400300")).toHaveCount(0);
+  await expect(page.getByTestId("alert-gauge:manggarai-bkb")).toBeVisible();
 });
