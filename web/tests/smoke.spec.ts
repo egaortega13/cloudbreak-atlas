@@ -402,3 +402,33 @@ test.describe("history", () => {
     await expect(page.locator(".maplibregl-canvas")).toHaveCount(0);
   });
 });
+
+test.describe("compare", () => {
+  test("compare shows two maps and a swipe handle", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Bandingkan" }).click();
+    await expect(page.locator(".swipe .maplibregl-canvas")).toHaveCount(2);
+    const handle = page.getByRole("slider", { name: "Garis pembanding" });
+    await expect(handle).toHaveAttribute("aria-valuenow", "50");
+    await handle.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(handle).toHaveAttribute("aria-valuenow", "55");
+    await expect(page.getByTestId("disclaimer")).toBeVisible();
+    await expect(page.getByTestId("chip-rain")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: "test-results/compare-1440.png" });
+  });
+
+  test("delta row reads +1 for flagged", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Bandingkan" }).click();
+    // Default A = 24 h before B, clamped to the fixture's first hour; step A to hour 1.
+    const a = page.getByRole("slider", { name: "Jam A" });
+    await expect(a).toHaveValue("0");
+    await a.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByTestId("delta-flagged")).toContainText("+1");
+    await expect(page.getByTestId("delta-reports")).toContainText("+2");
+    await expect(page.getByTestId("delta-rain")).toContainText("—");
+  });
+});

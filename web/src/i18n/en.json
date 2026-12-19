@@ -140,5 +140,13 @@
   "history.title": "Validated flood events",
   "history.error": "This event's data could not be loaded. Try again later.",
   "history.hours": "{n} h",
-  "alerts.noarchive": "BMKG warnings are not archived"
+  "alerts.noarchive": "BMKG warnings are not archived",
+  "tab.compare": "Compare",
+  "compare.title": "Two moments",
+  "compare.source": "Source {side}",
+  "compare.hour": "Hour {side}",
+  "compare.live": "Last 7 days",
+  "compare.handle": "Comparison divider",
+  "compare.delta": "Change B − A",
+  "compare.gauge": "Worst gauge (level)"
 }

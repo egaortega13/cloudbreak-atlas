@@ -140,5 +140,13 @@
   "history.title": "Kejadian banjir tervalidasi",
   "history.error": "Data kejadian ini tidak dapat dimuat. Coba lagi nanti.",
   "history.hours": "{n} jam",
-  "alerts.noarchive": "Peringatan BMKG tidak diarsipkan"
+  "alerts.noarchive": "Peringatan BMKG tidak diarsipkan",
+  "tab.compare": "Bandingkan",
+  "compare.title": "Dua momen",
+  "compare.source": "Sumber {side}",
+  "compare.hour": "Jam {side}",
+  "compare.live": "7 hari terakhir",
+  "compare.handle": "Garis pembanding",
+  "compare.delta": "Perubahan B − A",
+  "compare.gauge": "Pintu air terparah (tinggi)"
 }

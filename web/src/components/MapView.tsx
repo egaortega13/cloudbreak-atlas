@@ -26,15 +26,15 @@ import { VulnLegend } from "./Legend";
 // The bundle loses maplibre's own worker path (it is built at runtime); ship the file and point to it.
 maplibregl.setWorkerUrl(workerUrl);
 
-const ATTRIBUTION =
+export const ATTRIBUTION =
   "© OpenStreetMap · Protomaps · Sentinel-2 cloudless by EOX · Copernicus GFM · NASA GPM IMERG · BMKG · PetaBencana.id · BPBD DKI Jakarta / Dinas SDA";
 const EOX = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg";
 const GLYPHS = "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf";
 const SPRITE = "https://protomaps.github.io/basemaps-assets/sprites/v4/dark";
-const AOI: [number, number, number, number] = [106.3, -6.9, 107.3, -5.9];
+export const AOI: [number, number, number, number] = [106.3, -6.9, 107.3, -5.9];
 
 let protocolAdded = false;
-function ensureProtocol() {
+export function ensureProtocol() {
   if (protocolAdded) return;
   maplibregl.addProtocol("pmtiles", new Protocol().tile);
   protocolAdded = true;
@@ -48,7 +48,7 @@ const byIndex = (
   prop: ExpressionSpecification,
 ): ExpressionSpecification => ["match", prop, 1, c1, 2, c2, 3, c3, c0];
 
-function style(): StyleSpecification {
+export function style(): StyleSpecification {
   const flavor = { ...namedFlavor("dark"), background: CHROME.bg, earth: "#10151b" };
   const status: ExpressionSpecification = ["coalesce", ["feature-state", "status"], 0];
   const confidence: ExpressionSpecification = ["coalesce", ["feature-state", "confidence"], 1];
@@ -294,9 +294,9 @@ export function MapView(props: Props) {
       container: el.current,
       style: style(),
       bounds: AOI,
-      // On phones the bottom sheet covers ~40% of the map; keep the AOI above it.
+      // On phones the bottom sheet covers 34vh of the map; keep the AOI above it.
       fitBoundsOptions: matchMedia("(max-width: 767px)").matches
-        ? { padding: { top: 110, bottom: innerHeight * 0.4, left: 10, right: 10 } }
+        ? { padding: { top: 96, bottom: innerHeight * 0.34, left: 10, right: 10 } }
         : undefined,
       attributionControl: false,
     });

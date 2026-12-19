@@ -702,7 +702,7 @@ button {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 40vh;
+    height: 34vh;
     z-index: 2;
     border: 1px solid var(--hairline);
     border-radius: 12px 12px 0 0;
@@ -887,6 +887,146 @@ button {
 .event-validation dd {
   margin: 0;
   font-weight: 600;
+}
+
+/* Compare view: A/B pickers, then the swipe map beside the deltas and legend. */
+.app.compare-view {
+  grid-template-rows: auto auto 1fr;
+}
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
+}
+.moment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.moment legend {
+  float: left;
+  font-weight: 700;
+  color: var(--focus);
+}
+.moment select {
+  max-width: 220px;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+}
+.moment input[type="range"] {
+  width: 180px;
+  accent-color: var(--focus);
+}
+.moment time {
+  min-width: 128px;
+  font-weight: 600;
+}
+.error-text {
+  color: var(--text);
+}
+.compare-body {
+  display: grid;
+  grid-template-columns: 1fr var(--side);
+  min-height: 0;
+}
+.swipe,
+/* Outranks maplibre's `.maplibregl-map { position: relative }`, loaded after this file. */
+.swipe > .swipe-map {
+  position: absolute;
+  inset: 0;
+}
+.swipe-label {
+  position: absolute;
+  top: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(17 22 29 / 0.94);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+}
+.swipe-label.left {
+  left: 10px;
+}
+.swipe-label.right {
+  right: 10px;
+}
+.swipe-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  margin-left: -12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.swipe-handle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--text);
+}
+.swipe-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 20px;
+  height: 32px;
+  margin-top: -16px;
+  border-radius: 6px;
+  background: var(--text);
+  box-shadow: 0 0 0 3px rgb(11 15 20 / 0.6);
+}
+.swipe-handle:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.deltas h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.deltas ul {
+  display: grid;
+  gap: 6px;
+}
+.deltas li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  padding: 8px 10px;
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+.delta-label {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.delta-b {
+  font-weight: 600;
+}
+.delta {
+  font-weight: 600;
+  color: var(--muted);
+}
+.delta.warm {
+  color: #ec6a32;
 }
 
 /* Method view: topbar + one scrolling column of tables. */

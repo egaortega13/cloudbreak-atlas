@@ -1,5 +1,6 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { CompareTab } from "./components/CompareTab";
 import { Dashboard } from "./components/Dashboard";
 import { HistoryTab } from "./components/HistoryTab";
 import { MethodTab } from "./components/MethodTab";
@@ -56,7 +57,7 @@ export default function App() {
     setLangState(next);
   };
 
-  const mapTab = tab === "now" || tab === "history";
+  const mapTab = tab !== "method";
   return (
     <div className={`app ${tab}-view`}>
       <TopBar lang={lang} generatedAt={live?.now.generated_at ?? null} onToggleLang={toggleLang}>
@@ -76,6 +77,9 @@ export default function App() {
           narrow={narrow}
           lang={lang}
         />
+      )}
+      {tab === "compare" && live && (
+        <CompareTab timeline={live.timeline} places={live.places} now={live.now} lang={lang} />
       )}
       {tab === "history" && live && (
         <HistoryTab places={live.places} now={live.now} vuln={vuln} narrow={narrow} lang={lang} />
