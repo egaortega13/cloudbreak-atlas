@@ -99,7 +99,7 @@ Status: ✅ verified · ⚠ works with a caveat · ⛔ blocked (needs an account
 
 | Source | Provides | Resolution / frequency / latency (measured) | Access (verified) | Licence | Role | Status |
 |---|---|---|---|---|---|---|
-| **Copernicus GFM** | Sentinel-1 flood extent, 3-algorithm ensemble; archive 2015– | 20 m; each S1 pass; ~5–8 h (provider figure) | REST API `api.gfm.eodc.eu/v2`, account | Copernicus free & open | MVP satellite layer; benchmark for our own SAR method | ⛔ |
+| **Copernicus GFM** | Sentinel-1 flood extent, 3-algorithm ensemble; archive 2015– | 20 m (EPSG:4326 GeoTIFF, 0 dry / 1 flood / 255 no data, plus an exclusion layer); each S1 pass (2 frames per pass over the AOI) | REST API `api.gfm.eodc.eu/v2`: login → AOI products → **per-scene** zip (`/download/scene-product/{scene}/{aoi}`, ~23 MB, one GeoTIFF set per 300 km Equi7 tile). The per-product download holds only one tile | Copernicus free & open | MVP satellite layer; benchmark for our own SAR method | ✅ (M1, 2026-12-19) |
 | **Sentinel-1 RTC** (Planetary Computer) | Terrain-corrected backscatter VV/VH | 10 m (20 m overview); **S1D only, full-AOI every 8 d median / 12 d max**; same latest scene as CDSE | STAC `planetarycomputer.microsoft.com/api/stac/v1`, collection `sentinel-1-rtc`; signed COG windowed reads | CC BY 4.0 | Input to our own SAR method (M2). Cross-check / fallback: CDSE STAC `sentinel-1-grd` (anonymous, rate-limited; GRD published median 3.6 h after acquisition) | ✅ |
 | **NASA GPM IMERG Early** (V07, `GPM_3IMERGHHE`) | Satellite rainfall, the **primary** rain source | 0.1°; half-hourly; **4.6 h median, 4.9 h max** after the half-hour ends (100 granules, 16–18 Dec 2026) | Granule list: CMR `cmr.earthdata.nasa.gov/search/granules.umm_json` (anonymous). Data: GES DISC HTTPS/OPeNDAP with an Earthdata Login token | NASA open data; cite GES DISC | Rain 3 h / 24 h per kelurahan, through the rainfall adapter (§8) | ⚠ token pending |
 | **GSMaP NRT** (JAXA) | Satellite rainfall | 0.1°; hourly; ~4 h (provider figure) | FTP `hokusai.eorc.jaxa.jp`: **suspended since 2026-11-18** after unauthorized access; no restart date (status page `earth.jaxa.jp/service-status`, 2026-12-09) | Free, attribution | Not used. Could return as a second provider behind the adapter | ⛔ |
@@ -355,8 +355,7 @@ docs/                       method.md, validation/, adr/
 
 ## 14. Open questions
 - Custom domain for Cloudbreak Atlas: the free `cloudbreak-atlas.pages.dev`, or a paid domain (~IDR 15K/yr for `.my.id`). Decide at M1 Task 12 or M4.
-- GFM API authentication and rate limits (M1, needs an account).
-- IMERG Early: OPeNDAP AOI subset vs. full-granule HDF5 download (M1 Task 10, needs the Earthdata token).
+- IMERG Early: OPeNDAP AOI subset vs. full-granule HDF5 download (M1 Task 10). Both answer 403 "EULA Acceptance Fail" until the Earthdata account accepts the GES DISC EULA (2026-12-19).
 - Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
 - R2 URL scheme for DuckDB writes (`r2://` vs `s3://` with endpoint) (M1, needs an account).
 
@@ -380,4 +379,5 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | Rainfall behind a single adapter (`floodlens.ingest.rain`) with one bronze schema and a provider switch in config | One provider already failed without notice; switching must not touch dbt or the web app |
 | 2026-12-19 | M1: gauge siaga taken from the BPBD page itself, not from a threshold table | M0 read only the cell text; each reading's cell carries class `siaga1`–`siaga4`, explained by the page legend. Using the source's own status follows §9 ("as reported by the source") and needs no threshold guesses |
 | 2026-12-19 | Vector tiles via pyogrio's bundled GDAL (PMTiles driver) instead of tippecanoe/Docker | Verified in M0; no extra tool needed |
-| 2026-12-20 | Product renamed from the working name "Banjir Lens Jabodetabek" to **Cloudbreak Atlas** in user-facing text, README, PRD and CLAUDE.md; the Python package `floodlens` and the bucket names stay unchanged | User decision; internal names are not user-facing, so renaming them would only churn code and storage paths |
+| 2026-12-19 | Product renamed from the working name "Banjir Lens Jabodetabek" to **Cloudbreak Atlas** in user-facing text, README, PRD and CLAUDE.md; the Python package `floodlens` and the bucket names stay unchanged | User decision; internal names are not user-facing, so renaming them would only churn code and storage paths |
+| 2026-12-19 | M1: GFM is read per Sentinel-1 scene (`scene-product`), every Equi7 tile in the zip, summed per kelurahan; an incremental ingest with nothing new writes no partition | Verified live: the per-product download covers one tile only (10 kelurahan instead of 1,505); an empty write would overwrite a same-hour retry's data |

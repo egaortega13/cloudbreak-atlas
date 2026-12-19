@@ -131,3 +131,17 @@ def test_imerg_early_download_authorised() -> None:
     r = httpx.get(url, headers=headers, timeout=60, follow_redirects=True)
     assert r.status_code in (200, 206)
     assert r.content[:8] == b"\x89HDF\r\n\x1a\n"
+
+
+@pytest.mark.skipif(not os.environ.get("GFM_USER"), reason="needs GFM_USER and GFM_PASS")
+def test_gfm_lists_aoi_products_last_30_days() -> None:
+    import pandas as pd
+
+    from floodlens.ingest import gfm
+
+    with httpx.Client(timeout=gfm.TIMEOUT) as client:
+        headers, _ = gfm._login(client)
+        now = pd.Timestamp(datetime.now(UTC))
+        products = gfm._products(client, headers, now - pd.Timedelta(days=30), now)
+    assert products, "S1D passes over the AOI every ~8-12 days"
+    assert {"product_id", "product_time"} <= products[0].keys()

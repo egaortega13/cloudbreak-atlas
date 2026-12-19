@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from floodlens.lake import connect, write_bronze, write_run
+from floodlens.lake import connect, read_bronze, write_bronze, write_run
 from floodlens.settings import Settings, load_settings
 
 
@@ -36,3 +36,10 @@ def test_write_run_records_failure(settings: Settings) -> None:
 def test_settings_loads_method_v0(settings: Settings) -> None:
     assert settings.method_version == "v0"
     assert settings.method["rain_3h_watch_mm"] == 30
+
+
+def test_write_after_empty_read_bronze(settings: Settings) -> None:
+    """read_bronze must not leave an open result that blocks the next write (DuckDB 2.0)."""
+    con = connect(settings)
+    assert read_bronze(con, settings, "absent") is None
+    write_bronze(con, settings, "absent", pd.DataFrame({"a": [1]}))

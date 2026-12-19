@@ -85,7 +85,7 @@ def read_bronze(
 ) -> pd.DataFrame | None:
     """All partitions of a bronze table (with hive column run_ts), or None if absent."""
     glob = f"{settings.lake_root}/bronze/{table}/**/*.parquet"
-    if con.execute(f"select count(*) from glob('{glob}')").fetchone() == (0,):
+    if con.execute(f"select count(*) from glob('{glob}')").fetchall() == [(0,)]:
         return None
     sql = f"select * from read_parquet('{glob}', hive_partitioning = true, union_by_name = true)"
     return con.execute(sql).df()

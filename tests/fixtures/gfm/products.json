@@ -1,0 +1,71 @@
+{
+ "aoi_id": "1f0650bbb3b2d63f02b307adca745888e68aa61dd588a6af5f7ad60b533176fd",
+ "products": [
+  {
+   "product_id": "2bd6855a5aab7e8d59a07fc1a806e15598c6bf98720fc9be433f8094b32a9bfa",
+   "product_time": "2026-12-15T11:14:08",
+   "latest_product": false,
+   "layer_boundary": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.738914,
+       -6.632603
+      ],
+      [
+       106.124535,
+       -8.40225
+      ],
+      [
+       108.394806,
+       -7.890969
+      ],
+      [
+       108.001732,
+       -6.127371
+      ],
+      [
+       105.738914,
+       -6.632603
+      ]
+     ]
+    ]
+   },
+   "cell_code": "S1D_IW_GRDH_1SDV_20261215T111408_20261215T111438_005914_00B69D_3B2A"
+  },
+  {
+   "product_id": "1bd2c57b22022e9ef69b4d6b164eda178ecee6cc221ae8018fe333b91f69fd8c",
+   "product_time": "2026-12-15T11:14:38",
+   "latest_product": true,
+   "layer_boundary": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.410538,
+       -5.122
+      ],
+      [
+       105.738892,
+       -6.632514
+      ],
+      [
+       108.000916,
+       -6.12746
+      ],
+      [
+       107.667809,
+       -4.621995
+      ],
+      [
+       105.410538,
+       -5.122
+      ]
+     ]
+    ]
+   },
+   "cell_code": "S1D_IW_GRDH_1SDV_20261215T111438_20261215T111503_005914_00B69D_A32C"
+  }
+ ]
+}

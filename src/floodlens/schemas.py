@@ -59,3 +59,27 @@ WarningsSchema = pa.DataFrameSchema(
     },
     strict=True,
 )
+
+
+GfmKelurahanSchema = pa.DataFrameSchema(
+    {
+        "product_id": pa.Column(str),
+        "kelurahan_code": pa.Column(str),
+        "acquired_at": pa.Column(UTC),
+        "observed_m2": pa.Column(float, pa.Check.gt(0)),
+        "flooded_m2": pa.Column(float, pa.Check.ge(0)),
+        "flood_fraction": pa.Column(float, pa.Check.in_range(0, 1)),
+    },
+    strict=True,
+    unique=["product_id", "kelurahan_code"],
+)
+
+
+GfmExtentSchema = pa.DataFrameSchema(
+    {
+        "product_id": pa.Column(str),
+        "acquired_at": pa.Column(UTC),
+        "geometry_wkt": pa.Column(str, pa.Check.str_startswith("POLYGON")),
+    },
+    strict=True,
+)

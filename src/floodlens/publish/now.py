@@ -9,12 +9,12 @@ from typing import Any
 import duckdb
 import pandas as pd
 from shapely import wkt
+from shapely.geometry import mapping
 
 from floodlens.lake import connect, read_bronze
 from floodlens.settings import Settings
 
 Json = dict[str, Any]
-EMPTY_FC: Json = {"type": "FeatureCollection", "features": []}
 MAX_REPORT_ALERTS = 50
 
 
@@ -176,6 +176,23 @@ def _fc(features: list[Json]) -> Json:
     return {"type": "FeatureCollection", "features": features}
 
 
+def satellite_fc(extent: pd.DataFrame | None, run_ts: datetime, max_age_hours: float) -> Json:
+    """GFM flood polygons from passes young enough to describe "now" (same age as the banner)."""
+    fresh = _window(
+        _latest(extent, ["product_id", "geometry_wkt"]),
+        "acquired_at",
+        run_ts - timedelta(hours=max_age_hours),
+        run_ts,
+    )
+    return _fc(
+        [
+            {"type": "Feature", "geometry": mapping(wkt.loads(r.geometry_wkt)),
+             "properties": {"product_id": r.product_id, "time": _iso(r.acquired_at)}}
+            for r in fresh.itertuples()
+        ]
+    )  # fmt: skip
+
+
 def write_public(settings: Settings, out_dir: Path = Path("dist/public")) -> list[Path]:
     con = connect(settings)
     now = build_now(con, settings)
@@ -200,9 +217,13 @@ def write_public(settings: Settings, out_dir: Path = Path("dist/public")) -> lis
             for r in inputs["gauges"].itertuples()
         ]
     )  # fmt: skip
-    # GFM extent arrives with M1 Task 11; until then the satellite layer is explicitly empty.
+    satellite = satellite_fc(
+        read_bronze(con, settings, "gfm_extent"),
+        settings.run_ts,
+        settings.method["gfm_max_age_hours"],
+    )
     files = {"now.json": now, "reports.geojson": reports, "gauges.geojson": gauges,
-             "satellite.geojson": EMPTY_FC}  # fmt: skip
+             "satellite.geojson": satellite}  # fmt: skip
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for name, body in files.items():

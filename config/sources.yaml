@@ -65,10 +65,10 @@ sources:
     status: blocked
   gfm:
     url: https://api.gfm.eodc.eu/v2
-    access: REST API, account
-    latency: ~5-8 h after S1 acquisition
+    access: REST API, account (GFM_USER, GFM_PASS); per-scene zip via /download/scene-product/{scene}/{aoi}
+    latency: one S1D pass every ~8-12 d; 2 frames per pass over the AOI
     licence: Copernicus free and open
-    status: blocked
+    status: verified
   s1_rtc:
     url: https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc
     access: STAC + COG windowed reads

@@ -11,7 +11,7 @@ from lake_seed import seed_lake
 
 from floodlens.lake import connect
 from floodlens.process.transform import run_dbt
-from floodlens.publish.now import build_now, gauge_worst, write_public
+from floodlens.publish.now import build_now, gauge_worst, satellite_fc, write_public
 from floodlens.settings import Settings, load_settings
 
 RUN_TS = datetime(2026, 1, 23, 5, tzinfo=UTC)
@@ -77,3 +77,20 @@ def test_reports_geojson_has_no_personal_fields(
     assert len(fc["features"]) == 1
     for f in fc["features"]:
         assert set(f["properties"]) == {"id", "time", "depth_cm", "severity", "url"}
+
+
+def test_satellite_fc_keeps_only_fresh_passes() -> None:
+    run_ts = pd.Timestamp(RUN_TS)
+    extent = pd.DataFrame(
+        {
+            "product_id": ["fresh", "old"],
+            "acquired_at": [run_ts - pd.Timedelta(hours=3), run_ts - pd.Timedelta(days=2)],
+            "geometry_wkt": ["POLYGON ((106.8 -6.2, 106.81 -6.2, 106.81 -6.19, 106.8 -6.2))"] * 2,
+            "run_ts": [run_ts] * 2,
+        }
+    )
+    fc = satellite_fc(extent, RUN_TS, max_age_hours=24)
+    assert [f["properties"]["product_id"] for f in fc["features"]] == ["fresh"]
+    assert fc["features"][0]["properties"]["time"] == "2026-01-23T02:00:00Z"
+    assert fc["features"][0]["geometry"]["type"] == "Polygon"
+    assert satellite_fc(None, RUN_TS, 24) == {"type": "FeatureCollection", "features": []}

@@ -107,5 +107,5 @@ Measured with `search_s1_rtc` (Planetary Computer `sentinel-1-rtc`) and cross-ch
 
 ## Credential-gated — ⛔ blocked (deferred to M1 by the user on 2026-12-19)
 - **NASA GPM IMERG Early** (rain): see *Rainfall* below. The granule list and latency are verified; downloading data needs an Earthdata Login token.
-- **Copernicus GFM** (satellite flood extent): needs a free portal account. Not tested.
+- **Copernicus GFM** (satellite flood extent): ✅ verified in M1 (2026-12-19). `POST /auth/login` (email, password) gives a bearer token; `GET /aoi/{aoi}/products?time=range&from=&to=` lists products (`product_time` is UTC without an offset, `cell_code` is the S1 scene); `GET /download/scene-product/{cell_code}/{aoi}` returns a public ownCloud link to a ~23 MB zip with one GeoTIFF set per Equi7 300 km tile (EPSG:4326, ~20 m). `ENSEMBLE_FLOOD`: 0 dry, 1 flood, 255 no data; `ENSEMBLE_EXCLAYER`: 1 = not classifiable. The per-product download (`/download/product/{id}/{user}`) holds only one tile. 15 Dec 2026 pass: 2 frames, 1,553 kelurahan rows, 20.5 km² flooded, ingest 62 s.
 - **Cloudflare R2** (storage; DuckDB `r2://` write): needs an account and keys. Not tested.

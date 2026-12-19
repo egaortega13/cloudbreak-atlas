@@ -16,6 +16,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("hourly", help="ingest all, transform, publish")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    # httpx logs full URLs at INFO; in public CI logs they would show account ids and share links.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     from floodlens.settings import load_settings
 
