@@ -45,7 +45,8 @@ The dashboard answers these questions:
   - terrain (HAND, low-lying areas);
   - permanent water;
   - land cover;
-  - population exposure.
+  - population exposure;
+  - **flood vulnerability per kelurahan** (Perka BNPB 2/2012, §9.6), static, refreshed yearly.
 - **Archive and validation:** historical event archive and a validation report.
 - **Dashboard:** bilingual (Bahasa Indonesia default, English toggle).
 
@@ -115,6 +116,9 @@ Status: ✅ verified · ⚠ works with a caveat · ⛔ blocked (needs an account
 | **JRC Global Surface Water v1.4** | Water occurrence 1984–2021 | 30 m; static | `storage.googleapis.com/global-surface-water/downloads2021/occurrence/occurrence_100E_0Nv1_4_2021.tif` (52 MB) | CC BY 4.0 | Permanent-water mask | ✅ |
 | **ESA WorldCover 2021 v200** | Land cover (built-up, cropland, …) | 10 m; static | S3 tiles `…_S06E105_Map.tif`, `…_S09E105_Map.tif` (36 MB each) | CC BY 4.0 | Built-up → "not assessed"; cropland flag | ✅ |
 | **WorldPop 2025** (constrained) | Population | 100 m; yearly | `data.worldpop.org/…/idn_pop_2025_CN_100m_R2025A_v1.tif` (169 MB, clip to the AOI) | CC BY 4.0 | Exposure (people in flagged kelurahan) | ✅ |
+| **WorldPop Global2 age–sex** (R2025A, 2025) | People per 100 m cell by sex and 5-year age group | 100 m; yearly | `data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/IDN/v1/100m/` (per band; clip to the AOI, keep only bands used) | CC BY 4.0 | Vulnerability: density, sex ratio, age ratio (§9.6) | — M1.5 |
+| **Overture Maps buildings + places** | Building footprints; facilities (schools, health, police, fire, power) | Monthly releases | S3 GeoParquet, AOI bbox filter in DuckDB | ODbL / CDLA-Permissive 2.0 | Vulnerability: houses, facilities, poverty proxy (§9.6) | — M1.5 |
+| **BPS poverty and PDRB** (kab/kota) | Poverty rate, GRDP, disability prevalence | Yearly | BPS publications / tables (13 kab/kota, entered in a reviewed CSV) | BPS open data, attribution | Vulnerability (§9.6) | — M1.5 |
 | **Admin boundaries (adm4)** | 1,505 desa/kelurahan polygons in scope | Static (HDX update 2026-12-18) | HDX COD-AB `idn_admin_boundaries.gdb.zip`, layer `idn_admin4`. **BPS codes**, crosswalked by name to Kemendagri codes (95.1 % unique match; 5/5 matched codes return BMKG data) | CC BY-IGO | Spatial unit | ✅ |
 | **Kemendagri code list** | Official adm4 codes and names (Kepmendagri 300.2.2-2138/2025) | Static | `cahyadsn/wilayah` `db/wilayah.sql` | MIT | Join key to BMKG and PetaBencana | ✅ |
 | **Protomaps basemap** | OSM vector basemap (dark, desaturated) | Daily planet builds (latest `20261218.pmtiles`) | `pmtiles extract` to the AOI (size measured in M1) | ODbL | "Map" basemap | ✅ |
@@ -218,6 +222,29 @@ Versioned in `config/method/v1.yaml`. Every threshold has a written reason in th
 ### 9.5 Revising the method
 - A new method is a new YAML version (`v2.yaml`). Gold marts carry a `method_version` column.
 - Airflow's `backfill_method` DAG re-runs chosen events or date ranges. Results sit side by side, so the Compare tab shows v1 against v2 and the validation report shows both.
+
+### 9.6 Flood vulnerability (Perka BNPB 2/2012) — M1.5
+**Why:** "Is my area flooding?" needs a second question: "who gets hurt if it does?". BPBDs, including BPBD DKI (*Kajian Risiko Bencana DKI 2022–2026*), assess this with **Perka BNPB No. 2/2012**, *Pedoman Umum Pengkajian Risiko Bencana* (Risk = Hazard × Vulnerability / Capacity). BNPB is drafting a replacement (Ranperban); we follow the regulation in force.
+
+**Index** (weights from Perka 2/2012 as applied to floods; every weight and class threshold is re-checked against the regulation text, with page numbers, in `config/method/vulnerability_v1.yaml`):
+- **Flood vulnerability = 0.40 social + 0.25 economic + 0.25 physical + 0.10 environmental.**
+- Social: population density 60 %; sex ratio, poverty ratio, disability ratio and age-group ratio (< 5 and ≥ 65 years) 10 % each.
+- Physical: houses 40 %, public facilities 30 %, critical facilities 30 %.
+- Economic: productive land 60 %, GRDP (PDRB) 40 %.
+- Environmental: protected/natural forest, mangrove, shrub and swamp area.
+
+**Deviations at kelurahan level** (each is shown in the Method tab and in `docs/method.md`):
+| Problem | What we do |
+|---|---|
+| Perka's absolute classes saturate in Jabodetabek (density > 1,000 people/km² almost everywhere → all "high") | Compute the faithful Perka score and class **and** a relative class (tertiles across the AOI). The map shows the relative class; the popover also shows the Perka class |
+| Poverty is not open below kab/kota | BPS kab/kota poverty rate, scaled within each kab/kota by a building-footprint proxy: the share of buildings with footprint below a threshold set in the YAML (small, dense housing). Labelled "proksi" |
+| Disability is not published per kelurahan | BPS kab/kota value, constant inside a kab/kota |
+| Capacity is a questionnaire per region | Not computed. We publish **vulnerability, never "risk"** |
+| GRDP is per kab/kota | Allocated to kelurahan by built-up area share |
+
+**Data:** WorldPop Global2 R2025A age–sex 100 m (2025), Overture Maps buildings and places (AOI bbox, read by DuckDB from S3 GeoParquet), BPS poverty and PDRB per kab/kota, ESA WorldCover 2021, unit building values in the YAML with their source.
+
+**Output:** gold mart `mart_kelurahan_vulnerability` (one row per kelurahan, with `method_version`), published as `vulnerability.json`; a "Kerentanan" map layer (a sequential single-hue ramp, not the hazard ramp) and a per-kelurahan breakdown popover. Its sanity check compares the poverty proxy with the DKI RW-kumuh (slum RW) list.
 
 ## 10. Dashboard requirements
 
@@ -326,6 +353,7 @@ docs/                       method.md, validation/, adr/
 |---|---|---|---|
 | M0 ✅ (2026-12-19) | Feasibility spike | Live-test every source in §7; measure the actual 2026 Sentinel-1 revisit over the AOI; confirm licences (BPBD feed, boundaries); check that adm4 codes match BMKG | A notebook is committed, and §7 is updated with verified endpoints, latency and licences. **Met:** `notebooks/m0_feasibility.ipynb`; §7 verified, with GSMaP, GFM and R2 blocked pending accounts (deferred to M1 by the user) |
 | M1 | MVP | **First:** create Earthdata Login, GFM and R2 accounts and verify them (M0 deferral); BPS→Kemendagri crosswalk to ≥ 99 % (fuzzy match + reviewed override CSV); measure the basemap extract. Then: repo scaffold + CI; hourly GitHub Actions job (rain, gauges, reports, BMKG, GFM → bronze/silver/gold → R2); bilingual "Sekarang" dashboard on Cloudflare Pages with status map, data-age chips, disclaimer; README | The public URL updates hourly for 7 consecutive days with the laptop off, and CI is green |
+| M1.5 | Flood vulnerability (§9.6) | Perka 2/2012 weights and thresholds verified with page references; WorldPop age–sex, Overture buildings/places, BPS tables, WorldCover → `mart_kelurahan_vulnerability`; `vulnerability.json`; "Kerentanan" layer and breakdown popover. Built while the M1 soak runs | The layer and the breakdown are live on the public URL; every weight and threshold in `config/method/vulnerability_v1.yaml` has a source and page reference; the RW-kumuh sanity check is published in `docs/validation/` |
 | M2 | Own SAR method + validation | Airflow docker-compose stack; v1 SAR mask chosen from Otsu baseline vs. U-Net (Sen1Floods11) vs. GFM by validation (§9.1 step 6); backfill of the 4 validation events; validation report | The metrics table is in `docs/validation/`, and the Method tab is live |
 | M3 | Full dashboard | AOI draw, right-rail charts, scrubber, linked highlighting, History and Compare tabs, tablet and mobile layouts | Playwright passes at 375 / 820 / 1440 px, and the impeccable critique fixes are applied |
 | M4 | Launch polish | Architecture diagram, ADRs, data-quality badge, LinkedIn-ready README with GIF | An outside reader runs `docker compose up` and reproduces one event backfill from the README alone |
@@ -381,3 +409,6 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | Vector tiles via pyogrio's bundled GDAL (PMTiles driver) instead of tippecanoe/Docker | Verified in M0; no extra tool needed |
 | 2026-12-19 | Product renamed from the working name "Banjir Lens Jabodetabek" to **Cloudbreak Atlas** in user-facing text, README, PRD and CLAUDE.md; the Python package `floodlens` and the bucket names stay unchanged | User decision; internal names are not user-facing, so renaming them would only churn code and storage paths |
 | 2026-12-19 | M1: GFM is read per Sentinel-1 scene (`scene-product`), every Equi7 tile in the zip, summed per kelurahan; an incremental ingest with nothing new writes no partition | Verified live: the per-product download covers one tile only (10 kelurahan instead of 1,505); an empty write would overwrite a same-hour retry's data |
+| 2026-12-19 | New milestone M1.5: flood vulnerability per kelurahan (Perka BNPB 2/2012), built during the M1 soak | User request; static yearly data, independent of the hourly pipeline |
+| 2026-12-19 | Poverty proxy = BPS kab/kota rate × building-footprint small-house share | User decision; kelurahan poverty is not open data |
+| 2026-12-19 | Map shows a relative vulnerability class (AOI tertiles); the Perka class is in the popover; "risk" is never shown | Perka's absolute classes saturate in Jabodetabek; capacity is not computed |
