@@ -1,8 +1,12 @@
 """Status validation (M2 Task 13): hit rate, precision, false alarms and lead time per event."""
 
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
+from floodlens.lake import connect
+from floodlens.settings import Settings
 from floodlens.validate.status import metrics_from, validation_json
 
 T0 = pd.Timestamp("2020-01-01T00:00Z")
@@ -43,3 +47,26 @@ def test_validation_json_keys() -> None:
     ]  # fmt: skip
     assert out["stage1"][0]["f1"] == 0.123
     assert out["status"][0]["hit_rate"] == 0.667
+
+
+def test_status_metrics_reads_partitioned_gold(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    """Gold sits under run_ts=YYYYMMDDTHH/; the column, not the hive string, is the time."""
+    from floodlens.validate import status
+
+    con = connect(settings)
+    for h, s in enumerate([1, 1, 2]):
+        part = tmp_path / "gold" / "kelurahan_status" / f"run_ts=2020010{h + 1}T00"
+        part.mkdir(parents=True)
+        t = T0 + pd.Timedelta(hours=h)
+        con.execute(
+            f"copy (select '{t.isoformat()}'::timestamptz as run_ts, 'k1' as kelurahan_code, "
+            f"{s} as status) to '{(part / 'part.parquet').as_posix()}' (format parquet)"
+        )
+    (tmp_path / "e.csv").write_text(
+        f"kelurahan_code,first_seen_at\nk1,{T0 + pd.Timedelta(hours=2)}\n"
+    )
+    monkeypatch.setattr(status, "event_lake", lambda _: tmp_path.as_posix())
+    monkeypatch.setattr(status, "TRUTH_DIR", tmp_path)
+    assert status.status_metrics("e", settings)["lead_time_h"] == pytest.approx(2.0)

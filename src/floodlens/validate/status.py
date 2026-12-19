@@ -56,7 +56,7 @@ def status_metrics(event_id: str, settings: Settings) -> dict[str, Any]:
         connect(settings)
         .execute(
             "select run_ts, kelurahan_code, status from read_parquet("
-            f"'{lake}/gold/kelurahan_status/*/part.parquet')"
+            f"'{lake}/gold/kelurahan_status/*/part.parquet', hive_partitioning = false)"
         )
         .df()
     )
