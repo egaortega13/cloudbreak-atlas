@@ -12,6 +12,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("build-static", help="build kelurahan layer and tiles")
     sub.add_parser("build-vulnerability", help="build raw vulnerability indicators per kelurahan")
     sub.add_parser("build-sar-masks", help="build the HAND / water / built / cropland mask stack")
+    sub.add_parser("fetch-sen1floods11", help="download the Sen1Floods11 hand-labelled chips")
+    sub.add_parser("train-unet", help="train the Sen1Floods11 U-Net (needs the ml group, a GPU)")
     ingest = sub.add_parser("ingest", help="fetch one source into bronze")
     ingest.add_argument("source", choices=SOURCES)
     sub.add_parser("transform", help="run dbt marts")
@@ -37,6 +39,15 @@ def main(argv: list[str] | None = None) -> int:
         from floodlens.process.sar_masks import build_sar_masks
 
         print(build_sar_masks(settings))
+    elif args.task == "fetch-sen1floods11":
+        from floodlens.ml.sen1floods11 import fetch
+
+        print(f"fetch-sen1floods11: {fetch()} files")
+    elif args.task == "train-unet":
+        from floodlens.ml.unet import train
+
+        result = train()
+        print(f"train-unet: best epoch {result['epoch']}, valid CSI {result['valid_csi']:.3f}")
     elif args.task == "ingest":
         from floodlens.lake import connect
 

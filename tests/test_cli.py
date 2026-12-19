@@ -17,7 +17,7 @@ def test_cli_build_vulnerability_registered(capsys: pytest.CaptureFixture[str]) 
     assert "build-vulnerability" in capsys.readouterr().out
 
 
-M2_TASKS = ("build-sar-masks",)
+M2_TASKS = ("build-sar-masks", "fetch-sen1floods11", "train-unet")
 
 
 def test_cli_m2_tasks_registered(capsys: pytest.CaptureFixture[str]) -> None:
