@@ -24,6 +24,10 @@ x-airflow-common: &airflow-common
     - ./airflow/logs:/opt/airflow/logs
     - .:/opt/floodlens
   user: "${AIRFLOW_UID:-50000}:0"
+  # Docker Desktop forwarding to the host's local DNS proxy dropped lookups mid-run
+  # (Planetary Computer, CMR, GFM); public resolvers for external names. Service names still
+  # resolve through Docker's embedded DNS.
+  dns: [1.1.1.1, 8.8.8.8]
   depends_on: &airflow-common-depends-on
     postgres:
       condition: service_healthy
