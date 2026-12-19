@@ -1,5 +1,7 @@
 """Sentinel-1 RTC passes: find them on Planetary Computer and read AOI windows onto a Grid."""
 
+import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -8,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from rasterio.enums import Resampling
+from rasterio.errors import RasterioIOError
 from rasterio.vrt import WarpedVRT
 
 from floodlens import probes
@@ -18,6 +21,11 @@ from floodlens.process.sar_masks import Grid
 FRAME_GAP = timedelta(minutes=10)  # frames of one pass are ~1 min apart; passes are days apart
 MATCH = timedelta(minutes=30)
 CACHE_NODATA = -32768
+# A COG read over HTTP can come back truncated; a pass reads dozens of frames.
+RETRIES = 3
+RETRY_WAIT_S = 15
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -82,22 +90,35 @@ def read_db(hrefs: list[str], grid: Grid, sign: Callable[[str], str] = _sign) ->
     """Backscatter in dB on the grid; frames mosaicked first-valid; NaN where no data or <= 0."""
     out = np.full((grid.height, grid.width), np.nan, "float32")
     for href in hrefs:
-        url = sign(href)
-        with rasterio.open(url) as probe:
-            res, factors = abs(probe.transform.a), probe.overviews(1)
-        # Coarsest overview still at least as fine as the grid: 4x fewer bytes at 20 m.
-        level = max((i for i, f in enumerate(factors) if res * f <= grid.transform.a), default=-1)
-        opts = {"overview_level": level} if level >= 0 else {}
-        with rasterio.open(url, **opts) as src, WarpedVRT(
-            src, crs=grid.crs, transform=grid.transform, width=grid.width, height=grid.height,
-            src_nodata=src.nodata if src.nodata is not None else 0, nodata=np.nan,
-            resampling=Resampling.average, dtype="float32",
-        ) as vrt:  # fmt: skip
-            lin = vrt.read(1)
+        for attempt in range(RETRIES):
+            try:
+                lin = _read_frame(sign(href), grid)
+                break
+            except RasterioIOError:
+                if attempt == RETRIES - 1:
+                    raise
+                log.warning("read failed, retrying %s", href.split("?")[0])
+                time.sleep(RETRY_WAIT_S)
         with np.errstate(divide="ignore", invalid="ignore"):
             db = np.where(lin > 0, 10 * np.log10(lin), np.nan).astype("float32")
         out = np.where(np.isnan(out), db, out)
     return out
+
+
+def _read_frame(url: str, grid: Grid) -> np.ndarray:
+    """One frame's linear backscatter warped onto the grid."""
+    with rasterio.open(url) as probe:
+        res, factors = abs(probe.transform.a), probe.overviews(1)
+    # Coarsest overview still at least as fine as the grid: 4x fewer bytes at 20 m.
+    level = max((i for i, f in enumerate(factors) if res * f <= grid.transform.a), default=-1)
+    opts = {"overview_level": level} if level >= 0 else {}
+    with rasterio.open(url, **opts) as src, WarpedVRT(
+        src, crs=grid.crs, transform=grid.transform, width=grid.width, height=grid.height,
+        src_nodata=src.nodata if src.nodata is not None else 0, nodata=np.nan,
+        resampling=Resampling.average, dtype="float32",
+    ) as vrt:  # fmt: skip
+        lin: np.ndarray = vrt.read(1)
+    return lin
 
 
 def reference_db(p: PassRef, grid: Grid, max_scenes: int, band: str = "vv") -> np.ndarray:

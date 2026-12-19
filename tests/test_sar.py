@@ -71,3 +71,21 @@ def test_scene_for_missing_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     p = PassRef(datetime(2020, 1, 2, 11, 15, tzinfo=UTC), "ascending", 98)
     with pytest.raises(LookupError, match="2020-01-02"):
         scene_for(p)
+
+
+def test_read_db_retries_a_failed_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A truncated HTTP tile read must not end a run of many minutes: the frame is signed
+    and read again."""
+    from floodlens.process import sar
+
+    monkeypatch.setattr(sar, "RETRY_WAIT_S", 0)
+    a = _frame(tmp_path / "a.tif", 700_000, 0.01)
+    calls: list[str] = []
+
+    def flaky_sign(href: str) -> str:
+        calls.append(href)
+        return str(tmp_path / "missing.tif") if len(calls) == 1 else href
+
+    db = read_db([a], GRID, sign=flaky_sign)
+    assert db[:, 12] == pytest.approx(-20)
+    assert len(calls) == 2
