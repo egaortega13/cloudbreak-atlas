@@ -86,7 +86,7 @@
   "method.cover": "AOI cover",
   "method.agree": "CSI vs GFM",
   "method.status": "Hourly status, replayed",
-  "method.status.note": "Flagged = reached Flood indicated; lead time in hours",
+  "method.status.note": "Flagged = reached Flood indicated; lead time in hours. Crowd reports feed the status, so the hit rate on kelurahan known only from news is the independent check.",
   "method.truth": "Truth",
   "method.flagged": "Flagged",
   "method.hit": "Hit rate",
@@ -98,5 +98,6 @@
   "method.limit.domain": "The U-Net was trained on 10 m GEE imagery and runs here on Planetary Computer RTC.",
   "method.limit.replay": "The replay has no historical BMKG warnings or gauge readings.",
   "method.report": "Validation report",
-  "method.doc": "Method document"
+  "method.doc": "Method document",
+  "method.hitnews": "Hit (news only)"
 }

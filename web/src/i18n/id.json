@@ -86,7 +86,7 @@
   "method.cover": "Cakupan AOI",
   "method.agree": "CSI vs GFM",
   "method.status": "Status per jam, diputar ulang",
-  "method.status.note": "Ditandai = mencapai Indikasi banjir; lead time dalam jam",
+  "method.status.note": "Ditandai = mencapai Indikasi banjir; lead time dalam jam. Laporan warga ikut membentuk status, jadi hit rate pada kelurahan yang hanya diberitakan adalah uji yang independen.",
   "method.truth": "Kebenaran",
   "method.flagged": "Ditandai",
   "method.hit": "Hit rate",
@@ -98,5 +98,6 @@
   "method.limit.domain": "U-Net dilatih pada citra GEE 10 m; di sini dipakai pada RTC Planetary Computer.",
   "method.limit.replay": "Pemutaran ulang tidak memuat peringatan BMKG dan pos duga air historis.",
   "method.report": "Laporan validasi",
-  "method.doc": "Dokumen metode"
+  "method.doc": "Dokumen metode",
+  "method.hitnews": "Hit (hanya berita)"
 }

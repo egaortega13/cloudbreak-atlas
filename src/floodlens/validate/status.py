@@ -38,6 +38,9 @@ def metrics_from(gold: pd.DataFrame, truth: pd.DataFrame) -> dict[str, Any]:
         watch = first_watch.get(code)
         if watch is not None and watch < seen:
             leads.append((seen - watch).total_seconds() / 3600)
+    news_only: set[str] = set()
+    if "n_reports" in truth:
+        news_only = set(truth.loc[truth.n_reports.fillna(0) == 0, "kelurahan_code"]) & codes
     return {
         "n_kelurahan": len(codes),
         "n_truth": len(true),
@@ -47,6 +50,9 @@ def metrics_from(gold: pd.DataFrame, truth: pd.DataFrame) -> dict[str, Any]:
         "false_alarm_rate": _ratio(len(flagged - true), len(codes - true)),
         "lead_time_h": float(pd.Series(leads).median()) if leads else None,
         "n_lead": len(leads),
+        # Reports feed the status and are also truth; news-only kelurahan are independent.
+        "n_news_only": len(news_only),
+        "hit_rate_news_only": _ratio(len(flagged & news_only), len(news_only)),
     }
 
 

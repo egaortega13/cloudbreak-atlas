@@ -99,6 +99,8 @@ export interface Validation {
     false_alarm_rate: number | null;
     lead_time_h: number | null;
     n_lead: number;
+    n_news_only: number;
+    hit_rate_news_only: number | null;
   }[];
   sar_mask: SarMethod;
 }

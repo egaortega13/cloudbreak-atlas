@@ -151,19 +151,21 @@ export function MethodTab({ lang }: { lang: Lang }) {
               <th className="num">{t(lang, "method.truth")}</th>
               <th className="num">{t(lang, "method.flagged")}</th>
               <th className="num">{t(lang, "method.hit")}</th>
+              <th className="num">{t(lang, "method.hitnews")}</th>
               <th className="num">{t(lang, "method.precision")}</th>
               <th className="num">{t(lang, "method.false")}</th>
               <th className="num">{t(lang, "method.lead")}</th>
             </tr>
           </thead>
           <tbody>
-            {DATA.status.length === 0 && <Empty lang={lang} cols={7} />}
+            {DATA.status.length === 0 && <Empty lang={lang} cols={8} />}
             {DATA.status.map((r) => (
               <tr key={r.event}>
                 <td>{r.event}</td>
                 <td className="num">{r.n_truth}</td>
                 <td className="num">{r.n_flagged}</td>
                 <td className="num">{formatMetric(r.hit_rate, lang)}</td>
+                <td className="num">{formatMetric(r.hit_rate_news_only, lang)}</td>
                 <td className="num">{formatMetric(r.precision, lang)}</td>
                 <td className="num">{formatMetric(r.false_alarm_rate, lang)}</td>
                 <td className="num">{formatMetric(r.lead_time_h, lang, 1)}</td>

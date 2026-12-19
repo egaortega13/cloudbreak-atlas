@@ -70,3 +70,14 @@ def test_status_metrics_reads_partitioned_gold(
     monkeypatch.setattr(status, "event_lake", lambda _: tmp_path.as_posix())
     monkeypatch.setattr(status, "TRUTH_DIR", tmp_path)
     assert status.status_metrics("e", settings)["lead_time_h"] == pytest.approx(2.0)
+
+
+def test_hit_rate_news_only_excludes_report_truth() -> None:
+    """Reports drive the status and are truth too; news-only truth is the independent check."""
+    truth = pd.DataFrame(
+        {"kelurahan_code": ["k1", "k2"], "first_seen_at": [T0 + pd.Timedelta(hours=4), pd.NaT],
+         "n_reports": [3, 0], "n_news": [0, 1]}
+    )  # fmt: skip
+    m = metrics_from(_gold(), truth)
+    assert m["n_news_only"] == 1
+    assert m["hit_rate_news_only"] == 0.0  # k2 never reached status 2
