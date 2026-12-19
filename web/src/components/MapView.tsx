@@ -144,7 +144,7 @@ function style(): StyleSpecification {
   };
 }
 
-type Mode = "map" | "satellite" | "vulnerability";
+export type Mode = "map" | "satellite" | "vulnerability";
 
 const fmt = (x: number, lang: Lang, digits: number) =>
   x.toLocaleString(lang === "id" ? "id-ID" : "en-US", { maximumFractionDigits: digits });
@@ -199,15 +199,18 @@ function vulnBody(name: string, row: VulnRow | undefined, lang: Lang): HTMLEleme
 interface Props {
   data: NowData;
   vuln: VulnData | null;
+  mode: Mode;
+  onMode: (mode: Mode) => void;
+  /** False on phones, where the vulnerability legend sits in the bottom sheet instead. */
+  overlayLegend: boolean;
   geo: Record<"reports" | "gauges" | "satellite", FeatureCollection | null>;
   focus: Alert | null;
   lang: Lang;
 }
 
-export function MapView({ data, vuln, geo, focus, lang }: Props) {
+export function MapView({ data, vuln, mode, onMode, overlayLegend, geo, focus, lang }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
-  const [mode, setMode] = useState<Mode>("map");
   // The click handler is registered once; it reads the latest data through these refs.
   const vulnRef = useRef(vuln);
   const langRef = useRef(lang);
@@ -327,12 +330,12 @@ export function MapView({ data, vuln, geo, focus, lang }: Props) {
       <div ref={el} className="map" data-testid="map" />
       <div className="map-toggle" role="group">
         {(["map", "satellite", "vulnerability"] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
+          <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>
             {t(lang, `map.${m}`)}
           </button>
         ))}
       </div>
-      {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
+      {mode === "vulnerability" && overlayLegend && <VulnLegend vuln={vuln} lang={lang} />}
     </div>
   );
 }

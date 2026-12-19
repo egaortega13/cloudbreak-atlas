@@ -2,8 +2,8 @@ import type { FeatureCollection } from "geojson";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertRail } from "./components/AlertRail";
 import { KpiStrip } from "./components/KpiStrip";
-import { Legend } from "./components/Legend";
-import { MapView } from "./components/MapView";
+import { Legend, VulnLegend } from "./components/Legend";
+import { MapView, type Mode } from "./components/MapView";
 import { SatelliteBanner } from "./components/SatelliteBanner";
 import { TopBar } from "./components/TopBar";
 import { loadGeo, loadNow, loadVuln } from "./data";
@@ -31,6 +31,7 @@ export default function App() {
   const [data, setData] = useState<NowData | null>(null);
   const [geo, setGeo] = useState<Geo>(NO_GEO);
   const [vuln, setVuln] = useState<VulnData | null>(null);
+  const [mode, setMode] = useState<Mode>("map");
   const [error, setError] = useState(false);
   const [focus, setFocus] = useState<Alert | null>(null);
 
@@ -71,12 +72,22 @@ export default function App() {
             >
               {narrow && (
                 <div className="sheet-legend">
+                  {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
                   <Legend data={data} lang={lang} />
                 </div>
               )}
             </AlertRail>
             <section className="center">
-              <MapView data={data} vuln={vuln} geo={geo} focus={focus} lang={lang} />
+              <MapView
+                data={data}
+                vuln={vuln}
+                mode={mode}
+                onMode={setMode}
+                overlayLegend={!narrow}
+                geo={geo}
+                focus={focus}
+                lang={lang}
+              />
               <SatelliteBanner data={data} lang={lang} />
             </section>
             {!narrow && (

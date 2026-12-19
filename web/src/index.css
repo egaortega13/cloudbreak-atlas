@@ -500,21 +500,13 @@ button {
   border-radius: 2px;
 }
 
-/* Phones: above the bottom sheet, one compact row of classes (after the base rules above). */
-@media (max-width: 1023px) {
-  .vuln-legend {
-    bottom: calc(40vh + 10px);
-    right: 60px;
-    max-width: none;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-  .vuln-legend ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 10px;
-  }
-  .vuln-legend p {
-    max-width: none;
-  }
+/* Phones: the vulnerability legend sits in the bottom sheet, above the status legend. */
+.sheet-legend .vuln-legend {
+  position: static;
+  max-width: none;
+  margin-bottom: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
 }

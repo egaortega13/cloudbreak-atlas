@@ -112,6 +112,9 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "Kerentanan" }).click();
     const legend = page.getByTestId("vuln-legend");
     await expect(legend).toContainText("relatif");
+    // Phones: the legend lives in the bottom sheet, leaving the small map strip clear.
+    if (width < 1024)
+      await expect(page.getByTestId("alert-sheet").getByTestId("vuln-legend")).toBeVisible();
     await page.screenshot({ path: `test-results/kerentanan-legend-${width}.png` });
     await expect(legend.getByTestId("vuln-note")).toHaveAttribute("title", /bukan risiko/);
     // Click where the map canvas itself is on top (overlays and the phone sheet cover parts).
