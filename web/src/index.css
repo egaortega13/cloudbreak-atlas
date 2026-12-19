@@ -589,7 +589,7 @@ button {
   border-top: 1px solid var(--muted);
   font-weight: 500;
 }
-.method tr.chosen td:first-child,
+.method tr.chosen:not(.total) td:first-child,
 .method tr.total.chosen td:nth-child(2) {
   box-shadow: inset 3px 0 0 var(--focus);
 }
