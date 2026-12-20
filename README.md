@@ -15,6 +15,15 @@ Live site: https://cloudbreak-atlas.pages.dev
 - **Data-age chips** show when each source last delivered data. A stale source is marked as stale, never hidden.
 - **Satellite layer:** when no recent Sentinel-1 image exists, the map says so. A grey map means "no image", not "safe".
 
+## Dashboard
+
+- **Sekarang (Now):** the last 7 days, hour by hour. Drag the timeline under the map (or use the arrow keys) to replay any hour; an hour without a pipeline run shows "no data", never "safe". Draw a box or pick a kab/kota or kecamatan, and the numbers, the affected-area chart and the rain and water-level chart cover that area only. Click an alert or a kelurahan for its details.
+- **Riwayat (History):** the four validation floods, replayed the same way, with how well the status did on each.
+- **Bandingkan (Compare):** two moments side by side on a swipe map, with the change in each number.
+- **Metode (Method):** the validation tables and the method's limits.
+
+On a tablet, the alerts open from the bell and the area panel folds away. On a phone, the page scrolls: a one-line summary, the map, the timeline, then tabs for alerts, area and timeline. The Playwright tests save screenshots of every tab at 375, 820 and 1440 px to `web/test-results/`.
+
 ## Architecture
 
 ```
@@ -103,5 +112,5 @@ CI runs all of these on every push ([.github/workflows/ci.yml](.github/workflows
 - **M1:** hourly "Sekarang" (Now) dashboard, live on the public URL.
 - **M1.5:** flood vulnerability per kelurahan (Perka BNPB 2/2012).
 - **M2:** our own Sentinel-1 flood mask, validated against past events.
-- **M3:** history and compare tabs; area drawing; tablet and mobile layouts.
+- **M3 ✅:** history and compare tabs; area drawing; tablet and mobile layouts.
 - **M4:** launch polish.
