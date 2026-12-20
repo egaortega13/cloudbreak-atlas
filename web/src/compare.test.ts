@@ -26,6 +26,6 @@ describe("kpiDelta", () => {
   });
   it("same moment gives zeros", () => {
     const d = kpiDelta(at(3), at(3));
-    expect(d).toEqual({ flagged: 0, reports6h: 0, rain3hMax: null, gaugeWorst: 0, passAgeH: 0 });
+    expect(d).toEqual({ flagged: 0, reports6h: 0, rain3hMax: 0, gaugeWorst: 0, passAgeH: 0 });
   });
 });

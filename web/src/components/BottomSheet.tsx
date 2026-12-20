@@ -7,8 +7,17 @@ export interface SheetTab {
   content: ReactNode;
 }
 
-/** Phone: tabs Peringatan / Area / Linimasa under the scrubber; one panel at a time. */
-export function BottomSheet({ tabs, lang }: { tabs: SheetTab[]; lang: Lang }) {
+/** Phone: tabs Peringatan / Area / Linimasa under the scrubber; one panel at a time.
+ * The footer (legend and data age) shows under every tab: it must always be visible. */
+export function BottomSheet({
+  tabs,
+  footer,
+  lang,
+}: {
+  tabs: SheetTab[];
+  footer: ReactNode;
+  lang: Lang;
+}) {
   const [active, setActive] = useState(tabs[0]?.id ?? "");
   const tab = tabs.find((x) => x.id === active) ?? tabs[0];
   return (
@@ -36,6 +45,7 @@ export function BottomSheet({ tabs, lang }: { tabs: SheetTab[]; lang: Lang }) {
       >
         {tab?.content}
       </div>
+      {footer}
     </section>
   );
 }

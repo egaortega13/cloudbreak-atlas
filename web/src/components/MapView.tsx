@@ -7,7 +7,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { Aoi } from "../aoi";
+import { aoiDimFilter, type Aoi } from "../aoi";
 import { STATIC_BASE } from "../data";
 import { t, type Lang } from "../i18n";
 import {
@@ -243,7 +243,8 @@ interface Props {
   aoi: Aoi;
   onAoi: (aoi: Aoi) => void;
   /** Kelurahan in the AOI, shown on its chip. */
-  aoiCount: number;
+  /** Kelurahan codes in the AOI (drives the count chip and the dim layer). */
+  aoiCodes: string[];
   /** Draw and pick tools on the map (off on phones, where the sheet holds the picker). */
   aoiTools: boolean;
   places: Places;
@@ -372,7 +373,7 @@ export function MapView(props: Props) {
     map.setLayoutProperty("kelurahan-fill", "visibility", hidden ? "none" : "visible");
   }, [map, mode, noData]);
 
-  const { aoi } = props;
+  const { aoi, aoiCodes } = props;
   useEffect(() => {
     if (!map) return;
     const features: GeoJSON.Feature[] = [];
@@ -394,17 +395,10 @@ export function MapView(props: Props) {
       type: "FeatureCollection",
       features,
     });
-    const picked = aoi.kind === "kabkota" || aoi.kind === "kecamatan";
-    map.setLayoutProperty("aoi-dim", "visibility", picked ? "visible" : "none");
-    if (aoi.kind === "kabkota") {
-      map.setFilter("aoi-dim", ["!=", ["get", "kabkota"], aoi.name]);
-    } else if (aoi.kind === "kecamatan") {
-      map.setFilter("aoi-dim", [
-        "!",
-        ["all", ["==", ["get", "kabkota"], aoi.kabkota], ["==", ["get", "kecamatan"], aoi.name]],
-      ]);
-    }
-  }, [map, aoi]);
+    const dim = aoiDimFilter(aoi, aoiCodes);
+    map.setLayoutProperty("aoi-dim", "visibility", dim ? "visible" : "none");
+    if (dim) map.setFilter("aoi-dim", dim as maplibregl.FilterSpecification);
+  }, [map, aoi, aoiCodes]);
 
   const key = focus?.key ?? null;
   const [lng, lat] = focus?.at ?? [0, 0];
@@ -474,7 +468,7 @@ export function MapView(props: Props) {
             <span className="aoi-chip" data-testid="aoi-label">
               <i aria-hidden="true" />
               {aoi.kind === "box" ? t(lang, "aoi.box") : aoi.name}
-              <span className="muted">· {t(lang, "aoi.count", { n: props.aoiCount })}</span>
+              <span className="muted">· {t(lang, "aoi.count", { n: props.aoiCodes.length })}</span>
             </span>
           )}
         </AoiControl>

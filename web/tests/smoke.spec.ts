@@ -68,8 +68,8 @@ test("renders map and KPIs", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByTestId("kpi-flagged")).toContainText("2");
-  // KPIs come from the timeline: the last hour's IMERG has not arrived yet, so no rain value.
-  await expect(page.getByTestId("kpi-rain")).toContainText("—");
+  // The last hour's IMERG has not arrived yet: the KPI uses the newest complete 3 h (ending 1 h earlier).
+  await expect(page.getByTestId("kpi-rain")).toContainText("55");
   await expect(page.getByTestId("kpi-gauge")).toContainText("Manggarai BKB");
   await expect(page.getByTestId("kpi-satellite")).toContainText("6 jam lalu");
 });
@@ -174,7 +174,7 @@ for (const [width, height] of [
     await expect(legend).toContainText("relatif");
     // Phones: the legend lives in the bottom sheet, leaving the small map strip clear.
     if (width < 1024)
-      await expect(page.getByTestId("alert-sheet").getByTestId("vuln-legend")).toBeVisible();
+      await expect(page.getByTestId("sheet").getByTestId("vuln-legend")).toBeVisible();
     await page.screenshot({ path: `test-results/kerentanan-legend-${width}.png` });
     await expect(legend.getByTestId("vuln-note")).toHaveAttribute("title", /bukan risiko/);
     const point = await mapPoint(page);
@@ -520,10 +520,18 @@ test.describe("layouts", () => {
     await expect(page.getByTestId("situation")).toContainText("Banjir terkonfirmasi");
     const sheet = page.getByTestId("sheet");
     await expect(sheet.getByTestId("alert-report:400300")).toBeVisible();
+    // Data age and the confidence legend stay in the sheet on every tab.
+    const legendStays = async () => {
+      await expect(sheet.getByTestId("chip-rain")).toHaveCount(1);
+      await expect(sheet.locator(".confidence")).toHaveCount(1);
+    };
+    await legendStays();
     await sheet.getByRole("tab", { name: "Area" }).click();
     await expect(sheet.getByTestId("breakdown")).toBeVisible();
+    await legendStays();
     await sheet.getByRole("tab", { name: "Linimasa" }).click();
     await expect(sheet.getByTestId("area-chart")).toBeVisible();
+    await legendStays();
     await expect(page.getByRole("slider", { name: "Jam yang ditampilkan" })).toBeVisible();
   });
 

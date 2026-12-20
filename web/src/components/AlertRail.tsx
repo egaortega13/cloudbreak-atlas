@@ -11,10 +11,9 @@ interface Props {
   onSelect: (alert: Alert) => void;
   /** Past hours: BMKG warnings have no archive, so the rail says so (i18n key). */
   note: string | null;
-  children?: React.ReactNode;
 }
 
-export function AlertRail({ alerts, lang, selected, onSelect, note, children }: Props) {
+export function AlertRail({ alerts, lang, selected, onSelect, note }: Props) {
   return (
     <aside className="rail" data-testid="alert-sheet" aria-label={t(lang, "alerts.title")}>
       <h2>
@@ -49,7 +48,6 @@ export function AlertRail({ alerts, lang, selected, onSelect, note, children }: 
           </li>
         ))}
       </ul>
-      {children}
     </aside>
   );
 }

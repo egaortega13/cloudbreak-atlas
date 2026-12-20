@@ -45,3 +45,10 @@ export function aoiCodes(places: Places, aoi: Aoi): string[] {
     .map(([code]) => code)
     .sort();
 }
+
+/** Map filter for the "dim outside the picked area" layer; null when nothing is picked.
+ * By code: the kelurahan tiles carry code, name and kabkota only (no kecamatan). */
+export function aoiDimFilter(aoi: Aoi, codes: string[]): unknown[] | null {
+  if (aoi.kind !== "kabkota" && aoi.kind !== "kecamatan") return null;
+  return ["!", ["in", ["get", "code"], ["literal", codes]]];
+}

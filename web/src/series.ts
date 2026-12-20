@@ -31,21 +31,28 @@ export function rainSeries(tl: Timeline, places: Places, codes: string[]): (numb
   });
 }
 
-/** Highest 3-hour rain (mm) over the AOI's cells ending at hour i; null unless all 3 hours of a
- * cell are present (IMERG Early lags ~5 h), and null when no cell is complete. */
+/** Rain older than this is not evidence (MAX_AGE_HOURS["rain"] in process/transform.py). */
+export const RAIN_MAX_AGE_H = 8;
+
+/** Highest 3-hour rain (mm) over the AOI's cells. Per cell, the window is the newest complete
+ * 3 hours ending at or before hour i and at most RAIN_MAX_AGE_H old, as gold computes it
+ * (IMERG Early lags ~5 h, so the window ending exactly at i is rarely complete). Null when no
+ * cell has such a window: missing stays missing, never 0. */
 export function rain3hMaxFor(
   tl: Timeline,
   places: Places,
   codes: string[],
   i: number,
 ): number | null {
-  if (i < 2) return null;
   let best: number | null = null;
   for (const col of cellColumns(tl, places, codes)) {
-    const vals = [i - 2, i - 1, i].map((h) => cellMm(tl, h, col));
-    if (vals.some((v) => v === null)) continue;
-    const sum = (vals as number[]).reduce((a, b) => a + b, 0);
-    best = best === null ? sum : Math.max(best, sum);
+    for (let j = i; j >= Math.max(2, i - RAIN_MAX_AGE_H); j--) {
+      const vals = [j - 2, j - 1, j].map((h) => cellMm(tl, h, col));
+      if (vals.some((v) => v === null)) continue;
+      const sum = (vals as number[]).reduce((a, b) => a + b, 0);
+      best = best === null ? sum : Math.max(best, sum);
+      break;
+    }
   }
   return best === null ? null : Math.round(best * 10) / 10;
 }

@@ -118,14 +118,7 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, layout
         if (layout === "tablet") setDrawer(false);
       }}
       note={view.isNow ? null : live ? "alerts.liveonly" : "alerts.noarchive"}
-    >
-      {layout === "phone" && (
-        <div className="sheet-legend">
-          {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
-          <Legend data={now} lang={lang} />
-        </div>
-      )}
-    </AlertRail>
+    />
   );
   const rightRail = (fixed?: Pill) => (
     <RightRail
@@ -168,7 +161,7 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, layout
             focus={focus}
             aoi={aoi}
             onAoi={setAoi}
-            aoiCount={codes.length}
+            aoiCodes={codes}
             aoiTools={layout !== "phone"}
             places={places}
             onPick={(code, at) => setSelected({ id: `kel:${code}`, at })}
@@ -238,6 +231,12 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, layout
       {layout === "phone" && (
         <BottomSheet
           lang={lang}
+          footer={
+            <div className="sheet-legend">
+              {mode === "vulnerability" && <VulnLegend vuln={vuln} lang={lang} />}
+              <Legend data={now} lang={lang} />
+            </div>
+          }
           tabs={[
             { id: "alerts", label: t(lang, "alerts.title"), content: alertRail },
             {

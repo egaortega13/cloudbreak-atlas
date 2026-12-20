@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { aoiCodes, cellOf, pointInRing } from "./aoi";
+import { aoiCodes, aoiDimFilter, cellOf, pointInRing } from "./aoi";
 import { kpisAt } from "./kpis";
-import { affectedSeries, gaugeSeries, rainSeries } from "./series";
+import { affectedSeries, gaugeSeries, rain3hMaxFor, rainSeries } from "./series";
 import { alertsAt, gaugesFc, hourTime, reportsFc, statusAt } from "./timeline";
 import placesJson from "../tests/fixtures/data/places.json";
 import timelineJson from "../tests/fixtures/data/timeline.json";
@@ -41,6 +41,12 @@ describe("timeline", () => {
 });
 
 describe("aoi", () => {
+  it("aoiDimFilter dims by code, since the tiles carry no kecamatan", () => {
+    const f = aoiDimFilter({ kind: "kecamatan", kabkota: "K", name: "Tebet" }, ["3174010001"]);
+    expect(f).toEqual(["!", ["in", ["get", "code"], ["literal", ["3174010001"]]]]);
+    expect(JSON.stringify(f)).not.toContain("kecamatan");
+  });
+
   it("cellOf matches stg_kelurahan", () => {
     expect(cellOf(106.8456, -6.2088)).toBe("106.85,-6.25");
     expect(cellOf(106.8166, -6.1757)).toBe("106.85,-6.15");
@@ -99,9 +105,17 @@ describe("kpis", () => {
   it("rain3hMax sums the 3 hours per cell", () => {
     expect(kpisAt(TL, PLACES, 2, ["31.74.01.1001"]).rain3hMax).toBe(55);
   });
-  it("rain3hMax is null when one of 3 hours is null", () => {
-    expect(kpisAt(TL, PLACES, 3, ALL).rain3hMax).toBeNull();
+  it("rain3hMax falls back to the newest complete 3 h, as gold does (IMERG lags ~5 h)", () => {
+    // Hour 3 has no rain yet; the newest complete window ends at hour 2 (cell 2: 5+20+30 mm).
+    expect(kpisAt(TL, PLACES, 3, ALL).rain3hMax).toBe(55);
     expect(kpisAt(TL, PLACES, 1, ALL).rain3hMax).toBeNull(); // only 2 hours exist before hour 1
+  });
+  it("rain3hMax stays null when the newest complete window is older than 8 h", () => {
+    const empty = TL.rain.cells.map(() => null);
+    const mm10 = [...TL.rain.mm10.slice(0, 3), ...Array.from({ length: 9 }, () => empty)];
+    const tl = { ...TL, hours: 12, rain: { ...TL.rain, mm10 } };
+    expect(rain3hMaxFor(tl, PLACES, ALL, 10)).toBe(55); // window ends at hour 2, 8 h earlier
+    expect(rain3hMaxFor(tl, PLACES, ALL, 11)).toBeNull(); // 9 h old: too old
   });
 });
 
