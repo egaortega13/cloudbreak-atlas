@@ -6,7 +6,8 @@ interface Env {
 }
 
 export default {
-  scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    ctx.waitUntil(dispatchHourly(env.GH_DISPATCH_TOKEN, fetch));
+  // Awaited, not waitUntil: a failed dispatch rejects the handler, so the cron run shows as failed.
+  async scheduled(_event: unknown, env: Env) {
+    await dispatchHourly(env.GH_DISPATCH_TOKEN, fetch);
   },
 };

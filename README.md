@@ -23,6 +23,8 @@ An hourly flood monitor for the 1,505 kelurahan and desa of Jabodetabek, built f
 
 You need Docker with Compose 2.24 or newer and about 8 GB of memory for Docker. No accounts or API keys: the run downloads a 4.8 MB public seed of the March 2025 Bekasi flood (raw source data plus the kelurahan layers), checks its sha256, and replays it.
 
+On Linux, run `echo "AIRFLOW_UID=$(id -u)" > .env` inside the clone before `docker compose up`, so files written to `data/` belong to you.
+
 ```bash
 git clone https://github.com/egaortega13/cloudbreak-atlas.git && cd cloudbreak-atlas
 docker compose up -d
@@ -30,7 +32,7 @@ docker compose exec airflow-scheduler airflow dags unpause reproduce_event
 docker compose exec airflow-scheduler airflow dags trigger reproduce_event
 ```
 
-Airflow needs a minute after `up -d` to read the DAGs: if `unpause` answers that the DAG is not found, wait and run it again. On Linux, run `echo "AIRFLOW_UID=$(id -u)" > .env` before `docker compose up`, so files written to `data/` belong to you.
+Airflow needs a minute after `up -d` to read the DAGs: if `unpause` answers that the DAG is not found, wait and run it again.
 
 Open http://localhost:8080 (login `airflow` / `airflow`) and watch `reproduce_event`. Its three tasks turn green in turn: `seed`, `backfill` (72 hourly runs of the dbt pipeline) and `check_event`. The last one compares the replayed scores with the published ones and logs `reproduced: matches docs/validation/metrics.csv`; any difference fails the task. The first start builds the Airflow image, which takes a few minutes. The replay took 26 minutes in Docker Desktop on Windows; the `uv run` route below takes about 7.
 

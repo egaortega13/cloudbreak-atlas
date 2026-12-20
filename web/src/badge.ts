@@ -32,7 +32,8 @@ const badge = (message: string, color: ShieldsBadge["color"]): ShieldsBadge => (
 });
 
 export function dataBadge(now: NowData | null, at: Date): ShieldsBadge {
-  const generated = now ? Date.parse(now.generated_at) : NaN;
+  // A now.json of the wrong shape (schema drift) also reads as "no data", never a 500.
+  const generated = Array.isArray(now?.sources) ? Date.parse(now.generated_at) : NaN;
   if (!now || Number.isNaN(generated)) return badge("no data", "red");
   const ms = at.getTime() - generated;
   if (ms > STALLED_H * 3_600_000) return badge(`stalled · ${age(ms)}`, "red");

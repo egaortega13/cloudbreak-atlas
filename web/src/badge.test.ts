@@ -77,6 +77,13 @@ describe("badgeResponse", () => {
     expect((await res.json()).message).toBe("no data");
   });
 
+  it("badge function answers no data when now.json has the wrong shape", async () => {
+    const json = JSON.stringify({ generated_at: ago(20) });
+    const res = await badgeResponse(fakeBucket({ "data/now.json": json }), AT);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ message: "no data", color: "red" });
+  });
+
   it("badge function answers no data when now.json is not JSON", async () => {
     const res = await badgeResponse(fakeBucket({ "data/now.json": "<html>" }), AT);
     expect((await res.json()).message).toBe("no data");

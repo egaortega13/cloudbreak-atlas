@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dispatchHourly } from "./dispatch";
+import worker from "../worker/index";
 
 type Call = { url: string; init: RequestInit };
 
@@ -40,4 +41,8 @@ describe("dispatchHourly", () => {
     await expect(dispatchHourly(undefined, fetcher)).rejects.toThrow(/GH_DISPATCH_TOKEN/);
     expect(calls).toHaveLength(0);
   });
+});
+
+it("the cron handler itself rejects when the dispatch fails, so Cloudflare marks the run failed", async () => {
+  await expect(worker.scheduled({}, {})).rejects.toThrow();
 });
