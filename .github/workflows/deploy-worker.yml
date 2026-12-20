@@ -25,8 +25,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.R2_ACCOUNT_ID }}
-          workingDirectory: web
-          command: deploy -c worker/wrangler.toml
+          workingDirectory: web/worker # its own wrangler.toml, not the Pages one in web/
+          command: deploy
           secrets: GH_DISPATCH_TOKEN
         env:
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
