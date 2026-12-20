@@ -591,3 +591,15 @@ test.describe("launch fixes", () => {
     await expect(page.getByTestId("kpi-satellite")).toContainText("hari lalu");
   });
 });
+
+test("index has link-preview tags", async ({ page }) => {
+  await page.goto("/");
+  const meta = (sel: string) => page.locator(sel).getAttribute("content");
+  expect(await meta('meta[property="og:title"]')).toBe("Cloudbreak Atlas");
+  expect(await meta('meta[property="og:image"]')).toBe("https://cloudbreak-atlas.pages.dev/og.png");
+  expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
+  expect(await meta('meta[name="description"]')).toBeTruthy();
+  const og = await page.request.get("/og.png");
+  expect(og.status()).toBe(200);
+  expect(og.headers()["content-type"]).toBe("image/png");
+});
