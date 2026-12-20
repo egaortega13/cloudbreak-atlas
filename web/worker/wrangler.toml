@@ -1,0 +1,8 @@
+# Hourly trigger for the GitHub Actions `hourly` workflow (PRD §8, ADR 0007).
+# Secret GH_DISPATCH_TOKEN: fine-grained token, this repo only, Actions read and write.
+name = "cloudbreak-hourly-trigger"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["17 * * * *"]

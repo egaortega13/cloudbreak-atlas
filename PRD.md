@@ -148,7 +148,8 @@ Paid or proprietary items: **none required.** An optional custom domain (~IDR 15
                      Cloudflare R2 (data, free 10 GB) ◄── Cloudflare Pages (static web app)
 
  Two schedulers, one CLI  (python -m floodlens <task>):
-   GitHub Actions cron  — hourly: rain, gauges, reports, BMKG, GFM → transform → publish
+   Cloudflare Worker cron (17 * * * *) → GitHub Actions workflow_dispatch
+                        — hourly: rain, gauges, reports, BMKG, GFM → transform → publish
                         — 6-hourly: new S1 pass? → detect → publish
    Airflow 3 (Docker, LocalExecutor, laptop) — full DAGs, backfills, method re-runs,
                                                validation, static layers
@@ -161,7 +162,7 @@ Paid or proprietary items: **none required.** An optional custom domain (~IDR 15
 | Storage | Files: Parquet/GeoParquet + COG on laptop disk and R2 | No server to keep alive. Cheap, portable, inspectable |
 | Warehouse | DuckDB + spatial extension | Runs inside any job (CI, Actions, Airflow). PostGIS would need an always-on host, which breaks the laptop-off constraint |
 | Transformations | dbt-duckdb (staging → intermediate → marts), external Parquet to R2 | Recognisable, tested SQL; lineage docs |
-| Orchestration | Airflow 3 in Docker (LocalExecutor, Postgres metadata) for full, backfill and heavy runs; GitHub Actions cron for always-on incremental runs | Airflow shows orchestration depth. Actions keeps it live for free |
+| Orchestration | Airflow 3 in Docker (LocalExecutor, Postgres metadata) for full, backfill and heavy runs; GitHub Actions for always-on incremental runs, triggered hourly by a Cloudflare Worker cron | Airflow shows orchestration depth. Actions keeps it live for free |
 | Data quality | pandera at ingest (trust boundary); dbt tests; dbt source freshness → "data age" | Failed checks quarantine a partition instead of publishing it |
 | Serving | Static JSON + PMTiles on R2, served on the site's own origin by a Pages Function (`web/functions/{data,static}`, R2 binding, Range support) | Free; no CORS; `*.r2.dev` is blocked by Indonesian ISP filters (§13) |
 | Frontend hosting | Cloudflare Pages | Free, same provider as R2, simple CORS |
@@ -374,7 +375,7 @@ docs/                       method.md, validation/, adr/
 ## 13. Risks and trade-offs
 | Risk | Mitigation |
 |---|---|
-| GitHub Actions disables scheduled jobs after 60 days without repo activity; cron runs start 5–30 min late | Keepalive step; hourly cadence tolerates the delay |
+| GitHub's `schedule` (and `push`) events never fired in this repo (2026-12-19/20); its cron also starts 5–30 min late and stops after 60 idle days | A Cloudflare Worker cron dispatches `hourly.yml` (ADR 0007); if the token expires the Worker run fails and the README's data badge turns red after 3 h |
 | The BPBD page changes layout, or BPBD objects to its use (no published terms; use approved by the user with credit) | Parser test with a saved fixture; credit BPBD DKI Jakarta / Dinas SDA; stop on request; shown as "stale", never hidden |
 | Planetary Computer access or latency changes | CDSE openEO fallback; GFM always covers the satellite layer |
 | A single rain provider goes dark (JAXA GSMaP was suspended on 2026-11-18 with no restart date) | Rain sits behind one adapter (§8) with a provider switch in config; IMERG Early is primary; rain is NULL (never 0) and the source shows "stale" when the provider fails, which drops confidence to Low |
@@ -447,3 +448,4 @@ docs/                       method.md, validation/, adr/
 | 2026-12-19 | M3: gauge KPIs and chart lines are not filtered by the AOI | Floodgates and upstream posts (Katulampa, Depok) warn about areas downstream of them, not around them |
 | 2026-12-20 | M3: UI typeface is Inter (self-hosted via `@fontsource-variable/inter`), replacing Plus Jakarta Sans | Owner request; Inter has tabular figures and holds up at the small sizes of KPI labels and the scrubber |
 | 2026-12-20 | M4: a public replay seed for event 2025-03 (bronze + static, 4.8 MB) in the public bucket; reproducing an event needs no accounts. The full ingest path stays documented | User decision. Licences allow it with attribution: HDX COD-AB CC BY-IGO, WorldPop CC BY 4.0, PetaBencana CC BY-NC 4.0 (location, time, depth and link only), Copernicus GFM and NASA IMERG open; BPS tables public |
+| 2026-12-20 | M4: the hourly trigger moves to a Cloudflare Worker Cron Trigger (`web/worker`, 17 * * * *) calling GitHub's `workflow_dispatch`; `hourly.yml` loses its `schedule` and keepalive | User decision. GitHub `schedule` and `push` events never fired in this repo (all 20 runs to 2026-12-20 were dispatches), while dispatch works; Cron Triggers are free |

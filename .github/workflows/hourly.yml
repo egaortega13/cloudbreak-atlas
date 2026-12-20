@@ -1,15 +1,14 @@
 name: hourly
 
+# Triggered every hour at :17 by the Cloudflare Worker cron in web/worker (ADR 0007):
+# GitHub's own schedule never fired in this repo.
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 concurrency: hourly
 
 permissions:
   contents: read
-  actions: write # keepalive: re-enable this workflow so GitHub's 60-day idle rule never stops it
 
 jobs:
   run:
@@ -45,8 +44,3 @@ jobs:
           aws s3 sync dist/public "s3://$R2_PUBLIC_BUCKET/data"
           --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
           --cache-control "max-age=300" --only-show-errors
-      - name: Keepalive
-        if: github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/hourly.yml/enable"
