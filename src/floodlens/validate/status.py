@@ -2,6 +2,7 @@
 truth table. Flagged = reached "Indikasi banjir" (status >= 2) at any hour of the window."""
 
 import math
+import numbers
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -107,3 +108,22 @@ def validation_json(
         "status": _round(status),
         "sar_mask": sar_mask,
     }
+
+
+def compare_metrics(
+    published: dict[str, Any], reproduced: dict[str, Any], tol: float = 1e-3
+) -> list[tuple[str, Any, Any]]:
+    """Fields that differ, in published order: counts exactly, rates within tol, NaN == NaN."""
+    diffs = []
+    for key, p in published.items():
+        r = reproduced.get(key)
+        if key == "event" or p == r:
+            continue
+        if isinstance(p, numbers.Real) and isinstance(r, numbers.Real):
+            if math.isnan(p) and math.isnan(r):
+                continue
+            exact = isinstance(p, numbers.Integral) and isinstance(r, numbers.Integral)
+            if not exact and abs(float(p) - float(r)) <= tol:
+                continue
+        diffs.append((key, p, r))
+    return diffs

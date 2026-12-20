@@ -21,8 +21,14 @@ def _commands(tree: ast.AST) -> list[str]:
     ]
 
 
-def test_four_dags() -> None:
-    assert [p.stem for p in DAGS] == ["backfill_method", "hourly", "static_layers", "validate"]
+def test_five_dags() -> None:
+    assert [p.stem for p in DAGS] == [
+        "backfill_method",
+        "hourly",
+        "reproduce_event",
+        "static_layers",
+        "validate",
+    ]
 
 
 @pytest.mark.parametrize("path", DAGS, ids=lambda p: p.stem)

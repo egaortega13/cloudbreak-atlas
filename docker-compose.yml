@@ -7,7 +7,10 @@ x-airflow-common: &airflow-common
     context: .
     dockerfile: docker/airflow.Dockerfile
   image: floodlens-airflow:3.4.1
-  env_file: .env
+  # Optional (Compose >= 2.24): reproducing an event from its public seed needs no credentials.
+  env_file:
+    - path: .env
+      required: false
   environment: &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager

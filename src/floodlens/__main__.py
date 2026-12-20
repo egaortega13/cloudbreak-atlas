@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     build_seed.add_argument("event_id")
     seed = sub.add_parser("seed", help="download and verify the public replay seed of one event")
     seed.add_argument("event_id")
+    check = sub.add_parser("check-event", help="compare a replayed event with published metrics")
+    check.add_argument("event_id")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     # httpx logs full URLs at INFO; in public CI logs they would show account ids and share links.
@@ -54,6 +56,27 @@ def main(argv: list[str] | None = None) -> int:
         from floodlens.seed import fetch_seed
 
         print(fetch_seed(args.event_id).as_posix())
+    elif args.task == "check-event":
+        import pandas as pd
+
+        from floodlens.validate import status as st
+
+        rows = pd.read_csv(st.METRICS_OUT, dtype={"event": str})
+        pub = rows[rows.event == args.event_id].to_dict("records")[0]  # native int/float
+        got = st.status_metrics(args.event_id, settings)
+
+        def cell(v: object) -> str:
+            return f"{v:.4f}" if isinstance(v, float) else str(v)
+
+        print(f"{'metric':<20}{'published':>12}{'reproduced':>12}")
+        for k in pub:
+            if k != "event":
+                print(f"{k:<20}{cell(pub[k]):>12}{cell(got.get(k)):>12}")
+        diffs = st.compare_metrics(pub, got)
+        if diffs:
+            print(f"differs: {len(diffs)} metrics ({', '.join(d[0] for d in diffs)})")
+            return 1
+        print(f"reproduced: matches {st.METRICS_OUT.as_posix()}")
     elif args.task == "build-static":
         from floodlens.process.static_layers import build_static
 

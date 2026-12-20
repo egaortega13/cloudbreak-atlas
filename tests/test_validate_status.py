@@ -91,3 +91,38 @@ def test_lead_time_counts_only_the_watch_running_into_the_report() -> None:
         rows.append({"run_ts": T0 + pd.Timedelta(hours=h), "kelurahan_code": "k1", "status": s})
     truth = pd.DataFrame({"kelurahan_code": ["k1"], "first_seen_at": [T0 + pd.Timedelta(hours=4)]})
     assert metrics_from(pd.DataFrame(rows), truth)["lead_time_h"] == pytest.approx(2.0)
+
+
+PUBLISHED_2025_03 = {
+    "event": "2025-03", "n_kelurahan": 1505, "n_truth": 59, "n_flagged": 36,
+    "hit_rate": 0.5763, "precision": 0.9444, "false_alarm_rate": 0.0014,
+    "lead_time_h": 7.5382, "n_lead": 24, "n_news_only": 25, "hit_rate_news_only": 0.0,
+}  # fmt: skip
+
+
+def test_compare_metrics_equal_within_tolerance() -> None:
+    from floodlens.validate.status import compare_metrics
+
+    published = {"hit_rate": 0.5763, "lead_time_h": float("nan"), "n_flagged": 36}
+    reproduced = {"hit_rate": 0.57634, "lead_time_h": float("nan"), "n_flagged": 36}
+    assert compare_metrics(published, reproduced) == []
+
+
+def test_check_event_reports_mismatch() -> None:
+    from floodlens.validate.status import compare_metrics
+
+    reproduced = {**PUBLISHED_2025_03, "n_flagged": 37, "precision": 0.90}
+    assert compare_metrics(PUBLISHED_2025_03, reproduced) == [
+        ("n_flagged", 36, 37),
+        ("precision", 0.9444, 0.90),
+    ]
+
+
+def test_check_event_cli_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    from floodlens.__main__ import main
+    from floodlens.validate import status as st
+
+    monkeypatch.setattr(st, "status_metrics", lambda e, s: dict(PUBLISHED_2025_03))
+    assert main(["check-event", "2025-03"]) == 0
+    monkeypatch.setattr(st, "status_metrics", lambda e, s: {**PUBLISHED_2025_03, "n_flagged": 1})
+    assert main(["check-event", "2025-03"]) == 1
