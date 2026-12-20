@@ -30,9 +30,9 @@ docker compose exec airflow-scheduler airflow dags unpause reproduce_event
 docker compose exec airflow-scheduler airflow dags trigger reproduce_event
 ```
 
-On Linux, run `echo "AIRFLOW_UID=$(id -u)" > .env` before `docker compose up`, so files written to `data/` belong to you.
+Airflow needs a minute after `up -d` to read the DAGs: if `unpause` answers that the DAG is not found, wait and run it again. On Linux, run `echo "AIRFLOW_UID=$(id -u)" > .env` before `docker compose up`, so files written to `data/` belong to you.
 
-Open http://localhost:8080 (login `airflow` / `airflow`) and watch `reproduce_event`. Its three tasks turn green in turn: `seed`, `backfill` (72 hourly runs of the dbt pipeline) and `check_event`. The last one compares the replayed scores with the published ones and logs `reproduced: matches docs/validation/metrics.csv`; any difference fails the task. The first start builds the Airflow image, which takes a few minutes; the replay itself takes about 6–7 minutes.
+Open http://localhost:8080 (login `airflow` / `airflow`) and watch `reproduce_event`. Its three tasks turn green in turn: `seed`, `backfill` (72 hourly runs of the dbt pipeline) and `check_event`. The last one compares the replayed scores with the published ones and logs `reproduced: matches docs/validation/metrics.csv`; any difference fails the task. The first start builds the Airflow image, which takes a few minutes. The replay took 26 minutes in Docker Desktop on Windows; the `uv run` route below takes about 7.
 
 Without Docker, with [uv](https://docs.astral.sh/uv/) and Python 3.12:
 
