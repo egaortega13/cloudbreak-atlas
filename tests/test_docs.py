@@ -25,3 +25,30 @@ def test_adr_index_lists_all() -> None:
 def test_adrs_numbered_without_gaps() -> None:
     numbers = [int(p.name[:4]) for p in ADRS]
     assert numbers == list(range(1, len(ADRS) + 1))
+
+
+README = Path("README.md")
+BADGE = "https://img.shields.io/endpoint?url=https://cloudbreak-atlas.pages.dev/badge/data"
+
+
+def test_readme_links_exist() -> None:
+    text = README.read_text(encoding="utf8")
+    links = re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text)
+    local = [link for link in links if not link.startswith(("http://", "https://", "mailto:"))]
+    assert local
+    for link in local:
+        assert Path(link).exists(), link
+
+
+def test_readme_has_launch_parts() -> None:
+    text = README.read_text(encoding="utf8")
+    parts = (BADGE, "docs/media/demo.gif", "```mermaid", "reproduce_event", "docs/adr/README.md")
+    for part in parts:
+        assert part in text, part
+
+
+def test_media_under_size_cap() -> None:
+    media = list(Path("docs/media").iterdir())
+    assert media
+    for path in media:
+        assert path.stat().st_size <= 4 * 1024 * 1024, path

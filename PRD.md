@@ -397,7 +397,7 @@ docs/                       method.md, validation/, adr/
 - The kelurahan is the spatial unit: readable for the public, but coarse for small local floods.
 
 ## 14. Open questions
-- Custom domain for Cloudbreak Atlas: the free `cloudbreak-atlas.pages.dev`, or a paid domain (~IDR 15K/yr for `.my.id`). Decide at M1 Task 12 or M4.
+- ~~Custom domain~~ Closed: keep `cloudbreak-atlas.pages.dev` (decided 2026-12-20).
 - Whether JAXA restores GSMaP; if so, add it as a second provider behind the rainfall adapter.
 
 ## 15. Decision log
@@ -450,3 +450,4 @@ docs/                       method.md, validation/, adr/
 | 2026-12-20 | M4: a public replay seed for event 2025-03 (bronze + static, 4.8 MB) in the public bucket; reproducing an event needs no accounts. The full ingest path stays documented | User decision. Licences allow it with attribution: HDX COD-AB CC BY-IGO, WorldPop CC BY 4.0, PetaBencana CC BY-NC 4.0 (location, time, depth and link only), Copernicus GFM and NASA IMERG open; BPS tables public |
 | 2026-12-20 | M4: the hourly trigger moves to a Cloudflare Worker Cron Trigger (`web/worker`, 17 * * * *) calling GitHub's `workflow_dispatch`; `hourly.yml` loses its `schedule` and keepalive | User decision. GitHub `schedule` and `push` events never fired in this repo (all 20 runs to 2026-12-20 were dispatches), while dispatch works; Cron Triggers are free |
 | 2026-12-20 | M4: the data-quality badge is computed at request time from `now.json` (`/badge/data`), not written by the hourly job; a stale satellite source does not turn it yellow | A file written by the hourly job would keep saying "fresh" after the job stalls. Sentinel-1 gaps of 6–12 days between passes are normal |
+| 2026-12-20 | M4: no custom domain; the site stays at `cloudbreak-atlas.pages.dev` | User decision. Free, and the README, badge and link preview already point there |

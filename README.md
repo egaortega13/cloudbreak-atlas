@@ -1,12 +1,76 @@
 # Cloudbreak Atlas
 
-A near real-time flood monitor for Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Every hour it combines satellite rainfall, river and floodgate water levels, crowd flood reports, BMKG nowcast warnings and Sentinel-1 flood maps. For each of the 1,505 kelurahan/desa it shows where flooding is indicated now, how confident that indication is, and how old each data source is. The dashboard is in Bahasa Indonesia by default, with English available.
+An hourly flood monitor for the 1,505 kelurahan and desa of Jabodetabek, built from open satellite, gauge and crowd data.
 
-It is a spatial-data-engineering portfolio project: a tested, reproducible pipeline that keeps the site updating while the developer's laptop is off.
+[![data](https://img.shields.io/endpoint?url=https://cloudbreak-atlas.pages.dev/badge/data)](https://cloudbreak-atlas.pages.dev)
+[![ci](https://github.com/egaortega13/cloudbreak-atlas/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![data licences](https://img.shields.io/badge/data-open%20licences-3e63dd)](#sources-and-licences)
+
+**Live site:** https://cloudbreak-atlas.pages.dev
+
+![The 1 January 2020 flood replayed hour by hour: kelurahan across north Jakarta and Bekasi turn orange as crowd reports arrive](docs/media/demo.gif)
 
 > **Not an official warning.** For official information, follow BPBD DKI Jakarta and BMKG.
 
-Live site: https://cloudbreak-atlas.pages.dev
+## What it does
+
+- Every hour it combines NASA satellite rainfall, BPBD river and floodgate levels, PetaBencana crowd reports, BMKG nowcast warnings and Copernicus Sentinel-1 flood maps.
+- For each kelurahan it shows a flood status, how confident that status is, and how old each source is. A missing satellite image is shown as missing, never as "safe".
+- It replays four past floods hour by hour and publishes how it did, misses included. In January 2020 its rain watch came up a median 3.7 hours before the first crowd report in a kelurahan; kelurahan known only from news reports were not flagged in any event ([validation report](docs/validation/report.md)).
+- It runs on free tiers only: GitHub Actions, Cloudflare R2, Pages and Workers. The dashboard is in Bahasa Indonesia by default, with English available.
+
+## Reproduce a real flood in one command
+
+You need Docker with Compose 2.24 or newer and about 8 GB of memory for Docker. No accounts or API keys: the run downloads a 4.8 MB public seed of the March 2025 Bekasi flood (raw source data plus the kelurahan layers), checks its sha256, and replays it.
+
+```bash
+git clone https://github.com/egaortega13/cloudbreak-atlas.git && cd cloudbreak-atlas
+docker compose up -d
+docker compose exec airflow-scheduler airflow dags unpause reproduce_event
+docker compose exec airflow-scheduler airflow dags trigger reproduce_event
+```
+
+On Linux, run `echo "AIRFLOW_UID=$(id -u)" > .env` before `docker compose up`, so files written to `data/` belong to you.
+
+Open http://localhost:8080 (login `airflow` / `airflow`) and watch `reproduce_event`. Its three tasks turn green in turn: `seed`, `backfill` (72 hourly runs of the dbt pipeline) and `check_event`. The last one compares the replayed scores with the published ones and logs `reproduced: matches docs/validation/metrics.csv`; any difference fails the task. The first start builds the Airflow image, which takes a few minutes; the replay itself takes about 6–7 minutes.
+
+Without Docker, with [uv](https://docs.astral.sh/uv/) and Python 3.12:
+
+```bash
+uv sync
+uv run python -m floodlens seed 2025-03
+uv run python -m floodlens backfill 2025-03 --replay-only
+uv run python -m floodlens check-event 2025-03
+```
+
+`seed` refuses to overwrite an existing `data/events/2025-03`; delete that folder to run it again. The full ingest path, from the live sources, is in [Local development](#local-development) and needs your own free accounts.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  src["Sources: IMERG, BPBD gauges,<br/>PetaBencana, BMKG, GFM"] --> ingest["Ingest<br/>Python CLI + pandera checks"]
+  ingest --> bronze[("Bronze Parquet<br/>hourly partitions")]
+  bronze --> silver["dbt-duckdb<br/>silver"] --> gold["Gold marts<br/>+ method_version"]
+  gold --> publish["Publish<br/>JSON + PMTiles"] --> r2[("Cloudflare R2")]
+  r2 --> pages["Cloudflare Pages<br/>+ Functions: /data, /badge"] --> browser["Browser<br/>React + MapLibre"]
+  cron["Cloudflare Worker cron<br/>every hour"] -->|workflow_dispatch| gha["GitHub Actions<br/>hourly"]
+  gha -. "python -m floodlens hourly" .-> ingest
+  airflow["Local Airflow 3<br/>backfill, SAR masks, validation"] -. "python -m floodlens task" .-> ingest
+```
+
+The full design is in [PRD.md §8](PRD.md#8-architecture).
+
+## Engineering highlights
+
+- **A lake, not a database.** Hourly Parquet partitions on R2, transformed by dbt-duckdb, so the whole stack runs free and fits on a laptop ([ADR 0001](docs/adr/0001-parquet-lake-duckdb-dbt.md)).
+- **One CLI, two schedulers.** GitHub Actions and Airflow both call `python -m floodlens <task>`; no workflow or DAG file holds logic ([ADR 0002](docs/adr/0002-one-cli-two-schedulers.md)).
+- **Bad data never ships.** Every external response is validated with pandera at ingest; a failed check quarantines the partition instead of publishing it.
+- **The model was chosen by validation, not by taste.** Otsu change detection, a U-Net and Copernicus GFM were scored on the same floods; they tied, so the simplest one stays ([ADR 0006](docs/adr/0006-sar-mask-chosen-by-validation.md)).
+- **It notices when it stops.** A Cloudflare cron triggers the hourly run, and the data badge above is computed from the latest output on each request, so it turns red three hours after the pipeline stalls ([ADR 0007](docs/adr/0007-cloudflare-cron-trigger.md)).
+- **Anyone can check the numbers.** The public replay seed reproduces the published validation scores without accounts ([ADR 0008](docs/adr/0008-public-replay-seed.md)).
+
+All eight decisions are in [docs/adr/README.md](docs/adr/README.md).
 
 ## How to read the map
 
@@ -23,25 +87,6 @@ Live site: https://cloudbreak-atlas.pages.dev
 - **Metode (Method):** the validation tables and the method's limits.
 
 On a tablet, the alerts open from the bell and the area panel folds away. On a phone, the page scrolls: a one-line summary, the map, the timeline, then tabs for alerts, area and timeline. The Playwright tests save screenshots of every tab at 375, 820 and 1440 px to `web/test-results/`.
-
-## Architecture
-
-```
- Sources ──► INGEST (Python CLI, pandera checks) ──► BRONZE Parquet (hourly partitions, R2)
-                                                          │  dbt-duckdb + DuckDB spatial
-                                                          ▼
-                                              SILVER ──► GOLD marts (+ method_version)
-                                                          ▼
-                                 PUBLISH: small JSON + PMTiles ──► Cloudflare R2
-                                                          ▼
-                         Cloudflare Pages (Vite + MapLibre; a Pages Function serves /data, /static)
-```
-
-- **One CLI:** `python -m floodlens <task>`, called by every scheduler. No logic lives in workflow files.
-- **Always-on:** a GitHub Actions cron runs `hourly` every hour (ingest → dbt → publish to R2).
-- **Airflow (M2):** Airflow 3 in Docker runs the full, backfill and heavy jobs (the SAR method) on the developer's laptop. It is not running 24/7 in public; GitHub Actions does the always-on part.
-
-The full design is in [PRD.md §8](PRD.md#8-architecture).
 
 ## Method
 
@@ -93,6 +138,7 @@ docker compose down
 | `backfill_method` | sar-event → build-truth → backfill, for one `event_id` |
 | `validate` | validate-stage2 → validate |
 | `hourly` | hourly, against the local lake only; created paused |
+| `reproduce_event` | seed → backfill --replay-only → check-event, from the public seed |
 
 The stack uses LocalExecutor and Postgres 16, capped at 6.5 GB of memory in total. Tasks run in
 the scheduler container, with torch on CPU there.
