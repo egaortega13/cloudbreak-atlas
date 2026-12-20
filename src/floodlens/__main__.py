@@ -33,6 +33,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("transform", help="run dbt marts")
     sub.add_parser("publish", help="write public JSON/GeoJSON")
     sub.add_parser("hourly", help="ingest all, transform, publish")
+    build_seed = sub.add_parser("build-seed", help="pack one event's bronze + static as a seed")
+    build_seed.add_argument("event_id")
+    seed = sub.add_parser("seed", help="download and verify the public replay seed of one event")
+    seed.add_argument("event_id")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     # httpx logs full URLs at INFO; in public CI logs they would show account ids and share links.
@@ -41,7 +45,16 @@ def main(argv: list[str] | None = None) -> int:
     from floodlens.settings import load_settings
 
     settings = load_settings(method_version="v1")
-    if args.task == "build-static":
+    if args.task == "build-seed":
+        from floodlens.seed import build_seed as run_build_seed
+
+        path, sha = run_build_seed(args.event_id)
+        print(path.as_posix(), sha, path.stat().st_size)
+    elif args.task == "seed":
+        from floodlens.seed import fetch_seed
+
+        print(fetch_seed(args.event_id).as_posix())
+    elif args.task == "build-static":
         from floodlens.process.static_layers import build_static
 
         build_static(settings)

@@ -1,0 +1,8 @@
+# Public replay seeds (PRD §8, ADR 0008): one event's bronze + static tables, so anyone can
+# replay it without source accounts. `python -m floodlens seed <id>` refuses any download whose
+# sha256 differs from the pin. Rebuild with `python -m floodlens build-seed <id>`.
+seeds:
+  "2025-03":
+    url: https://cloudbreak-atlas.pages.dev/data/seed/2025-03.tar.gz
+    sha256: 1a952ff4fb246ace094db82a31b1ef899470e3b545de04ae23622cba1d5b2724
+    bytes: 4769309
