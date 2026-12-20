@@ -1,4 +1,4 @@
-import { formatAge, formatWib } from "../format";
+import { formatWib } from "../format";
 import { t, type Lang } from "../i18n";
 import { STATUS_COLORS, STATUS_ICONS } from "../theme";
 import type { Confidence, StatusCode } from "../types";
@@ -10,13 +10,11 @@ interface Props {
   flagged: number | null;
   /** When the data shown was produced (the live run, or the chosen past hour). */
   asOf: Date;
-  /** Null for a past event: show the absolute time, since "x ago" means nothing there. */
-  now: Date | null;
   lang: Lang;
 }
 
 /** Phone: one line that answers "how bad is it in my area right now?". */
-export function SituationCard({ status, codes, flagged, asOf, now, lang }: Props) {
+export function SituationCard({ status, codes, flagged, asOf, lang }: Props) {
   if (status === null || codes.length === 0) {
     return (
       <p className="situation nodata" data-testid="situation" role="status">
@@ -36,9 +34,7 @@ export function SituationCard({ status, codes, flagged, asOf, now, lang }: Props
       {flagged !== null && flagged > 0 && (
         <span>{t(lang, "situation.flagged", { n: flagged })}</span>
       )}
-      <span className="muted">
-        {now ? formatAge(asOf.toISOString(), now, lang) : formatWib(asOf.toISOString(), lang)}
-      </span>
+      <span className="muted">{formatWib(asOf.toISOString(), lang)}</span>
     </p>
   );
 }

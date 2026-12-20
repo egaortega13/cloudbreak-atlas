@@ -33,7 +33,16 @@ function Tile({ id, label, value, lang, extra }: TileProps) {
   );
 }
 
-export function KpiStrip({ kpis, at, lang }: { kpis: HourKpis; at: Date; lang: Lang }) {
+interface Props {
+  kpis: HourKpis;
+  at: Date;
+  /** Live latest hour only: now.json's last satellite image, for when the last pass is older
+   * than the timeline window (Sentinel-1 revisits every 6-12 days). */
+  satelliteAt?: string | null;
+  lang: Lang;
+}
+
+export function KpiStrip({ kpis, at, satelliteAt = null, lang }: Props) {
   const num = new Intl.NumberFormat(lang === "id" ? "id-ID" : "en-GB", {
     maximumFractionDigits: 1,
   });
@@ -62,9 +71,11 @@ export function KpiStrip({ kpis, at, lang }: { kpis: HourKpis; at: Date; lang: L
         id="satellite"
         label={t(lang, "kpi.satellite")}
         value={
-          kpis.passAgeH === null
-            ? null
-            : formatAge(new Date(at.getTime() - kpis.passAgeH * HOUR_MS).toISOString(), at, lang)
+          kpis.passAgeH !== null
+            ? formatAge(new Date(at.getTime() - kpis.passAgeH * HOUR_MS).toISOString(), at, lang)
+            : satelliteAt
+              ? formatAge(satelliteAt, at, lang)
+              : null
         }
         lang={lang}
       />

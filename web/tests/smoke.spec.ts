@@ -556,3 +556,38 @@ test.describe("layouts", () => {
     }
   });
 });
+
+test.describe("launch fixes", () => {
+  test('phone situation shows the data time, not "0 mnt lalu"', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    const situation = page.getByTestId("situation");
+    await expect(situation).toContainText("WIB");
+    await expect(situation).not.toContainText("mnt lalu");
+  });
+
+  test("satellite KPI falls back to now.json when the last pass is older than the window", async ({
+    page,
+  }) => {
+    await page.route("**/data/timeline.json", (route) => {
+      const tl = JSON.parse(fixture("timeline.json")) as { passes: string[] };
+      tl.passes = [];
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(tl),
+      });
+    });
+    await page.route("**/data/now.json", (route) => {
+      const now = JSON.parse(fixture("now.json")) as { kpis: Record<string, unknown> };
+      now.kpis.satellite_last_acquired_at = "2026-01-13T22:25:00Z";
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(now),
+      });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("kpi-satellite")).toContainText("hari lalu");
+  });
+});

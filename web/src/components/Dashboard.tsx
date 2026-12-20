@@ -140,12 +140,16 @@ export function Dashboard({ timeline, places, now, live, satellite, vuln, layout
           status={view.status}
           codes={codes}
           flagged={view.kpis.flagged}
-          asOf={live ? new Date(now.generated_at) : view.at}
-          now={live ? view.ref : null}
+          asOf={live && view.isNow ? new Date(now.generated_at) : view.at}
           lang={lang}
         />
       )}
-      <KpiStrip kpis={view.kpis} at={view.at} lang={lang} />
+      <KpiStrip
+        kpis={view.kpis}
+        at={view.at}
+        satelliteAt={live && view.isNow ? now.kpis.satellite_last_acquired_at : null}
+        lang={lang}
+      />
       <main className="body">
         {layout === "wide" && alertRail}
         <section className="center">
